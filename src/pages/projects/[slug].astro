@@ -1,0 +1,37 @@
+---
+import Base from '@/layouts/Base.astro';
+import Facts from '@/components/Facts.astro';
+import site from '@/data/site.json';
+import { projects } from '@/lib/content';
+export async function getStaticPaths() {
+  const all = await projects();
+  return all.map((p, i) => ({ params: { slug: p.slug }, props: { p, next: all[(i + 1) % all.length] } }));
+}
+const { p, next } = Astro.props, d = p.data;
+const { Content } = await p.render();
+---
+<Base title={`${d.title}, by ${site.name}`} description={d.lead ?? d.description} image={d.coverImage}>
+  <section class="cover" data-deep data-stop data-view="object" data-shape={d.shape}>
+    <div class="wrap" style="width:100%"><div class="col">
+      <p class="when">{d.period}</p>
+      <h1>{d.title}</h1>
+      {d.lead && <p class="lead">{d.lead}</p>}
+      <Facts facts={d.facts} />
+      <ul class="tags">{d.tags.map((t: string) => <li>{t.trim()}</li>)}</ul>
+    </div></div>
+    <div class="grab" data-grab tabindex="0" role="img" aria-label={`3D model: ${d.short ?? d.title}. Use the arrow keys to turn it.`}><span>Drag to turn it</span></div>
+  </section>
+  <section class="sheet"><div class="wrap read">
+    <nav class="toc" aria-label="On this page"><p>On this page</p><ul></ul></nav>
+    <article class="prose">
+      {d.description && <p class="intro">{d.description}</p>}
+      {d.description2.length > 0 && <div class="out"><h3 style="margin-top:0">Key outcomes</h3><ul>{d.description2.map((t: string) => <li>{t}</li>)}</ul></div>}
+      <Content />
+    </article>
+  </div></section>
+  {next.slug !== p.slug && (
+    <section class="next" data-deep data-stop data-view="object" data-shape={next.data.shape}>
+      <div class="wrap" style="width:100%"><a href={`/projects/${next.slug}/`}><span>Next project</span><h2>{next.data.short ?? next.data.title}</h2></a></div>
+    </section>
+  )}
+</Base>

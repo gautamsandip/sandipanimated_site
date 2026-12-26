@@ -1,0 +1,24 @@
+---
+import Base from '@/layouts/Base.astro';
+import Path from '@/components/Path.astro';
+import site from '@/data/site.json';
+import { experience, education, span } from '@/lib/content';
+const jobs = await Promise.all((await experience()).map(async (e) => ({ e, C: (await e.render()).Content }))), edu = await education();
+---
+<Base title={`Experience and education, ${site.name}`} description="Research, internships, degrees and conference talks, placed on a map.">
+  <div data-deep style="padding-top:40px"><Path heading="h1" /></div>
+  <section class="sheet"><div class="wrap">
+    <div class="jobs">
+      {jobs.map(({ e, C }) => (
+        <article><aside><p>{span(e.data.start, e.data.end)}</p><p>{e.data.location}</p></aside>
+          <div><h2>{e.data.title}</h2><p>{e.data.company}</p><div class="prose">{e.data.summary && <p class="intro">{e.data.summary}</p>}<C /></div><ul class="tags" style="margin-top:22px">{e.data.tags.map((t) => <li>{t}</li>)}</ul></div>
+        </article>
+      ))}
+      {edu.map((e, i) => (
+        <article id={i === 0 ? 'education' : undefined}><aside><p>{span(e.data.start, e.data.end)}</p><p>{e.data.location}</p></aside>
+          <div><h2>{e.data.degree}</h2><p>{e.data.school}</p>{e.data.courses.length > 0 && <p style="margin-top:14px">Courses: {e.data.courses.join(', ')}</p>}</div>
+        </article>
+      ))}
+    </div>
+  </div></section>
+</Base>

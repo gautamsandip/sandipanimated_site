@@ -1,0 +1,18 @@
+---
+// Shared layout for experience, news and blog pages
+import Base from '@/layouts/Base.astro';
+const { title, meta, lead, description, image, shape = 'vortex', view = 'object', tags = [], back, backLabel } = Astro.props;
+---
+<Base title={title} description={description ?? lead} image={image}>
+  <section class="cover" data-deep data-stop data-view={view} data-shape={shape}>
+    <div class="wrap" style="width:100%"><div class="col">
+      <p class="when">{meta}</p><h1>{title}</h1><slot name="top" />
+      <p style="margin-top:26px"><a href={back}>{backLabel}</a></p>
+    </div></div>
+    {view === 'object' && shape !== 'vortex' && <div class="grab" data-grab tabindex="0" role="img" aria-label="3D model. Use the arrow keys to turn it."></div>}
+  </section>
+  <section class="sheet"><div class="wrap read">
+    <nav class="toc" aria-label="On this page"><p>On this page</p><ul></ul></nav>
+    <article class="prose">{lead && <p class="intro">{lead}</p>}<slot />{tags.length > 0 && <ul class="tags" style="margin-top:34px">{tags.map((t: string) => <li style="padding:0">{t}</li>)}</ul>}</article>
+  </div></section>
+</Base>

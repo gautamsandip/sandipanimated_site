@@ -1,0 +1,26 @@
+---
+import Base from '@/layouts/Base.astro';
+import site from '@/data/site.json';
+import { projects, experience, education, news, span, pretty } from '@/lib/content';
+const jobs = await Promise.all((await experience()).map(async (e) => ({ e, C: (await e.render()).Content })));
+const link = (u: string) => u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+---
+<Base title={`${site.name} on one page`} plain>
+  <article class="brief">
+    <h1>{site.name}</h1>
+    <p style="margin-top:14px">{site.role}, {site.location}. {site.seeking}</p>
+    <p><a href={`mailto:${site.email}`}>{site.email}</a>, <a href={site.linkedin}>{link(site.linkedin)}</a>, <a href={site.github}>{link(site.github)}</a></p>
+    <div class="acts" style="margin-top:20px"><a class="btn" href={site.resume}>Download resume (PDF)</a></div>
+    <h2>Experience</h2>
+    {jobs.map(({ e, C }) => <div class="row"><span>{span(e.data.start, e.data.end)}</span><div><h3>{e.data.title}, {e.data.company}</h3><div class="prose"><C /></div></div></div>)}
+    <h2>Projects</h2>
+    {(await projects()).map((p) => <div class="row"><span>{p.data.period}</span><div><h3><a href={`/projects/${p.slug}/`}>{p.data.title}</a></h3><p>{p.data.lead ?? p.data.description}</p>{p.data.facts.length > 0 && <p>{p.data.facts.map((f) => `${f.label}: ${f.value}`).join('; ')}</p>}</div></div>)}
+    <h2>Skills</h2>
+    {site.skills.map((s) => <div class="row"><span>{s.title}</span><p>{s.items.join(', ')}</p></div>)}
+    <h2>Education</h2>
+    {(await education()).map((e) => <div class="row"><span>{span(e.data.start, e.data.end)}</span><div><h3>{e.data.degree}</h3><p>{e.data.school}</p></div></div>)}
+    <div class="row"><span>License exam</span><p><a href={site.credential.url}>{site.credential.label}</a></p></div>
+    <h2>Talks and visits</h2>
+    {(await news()).map((n) => <div class="row"><span>{pretty(n.data.date)}</span><p><a href={`/news/${n.slug}/`}>{n.data.title}</a></p></div>)}
+  </article>
+</Base>

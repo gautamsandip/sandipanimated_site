@@ -1,0 +1,30 @@
+---
+import '@fontsource-variable/archivo/wdth.css';
+import '@/styles/admin.css';
+import fs from 'node:fs';
+import path from 'node:path';
+import YAML from 'yaml';
+import site from '@/data/site.json';
+
+// A copy of the published content, so the studio can be tried without signing
+// in. Drafts are left out. Signing in replaces this with the live repository.
+const root = process.cwd(), text: Record<string, string> = {}, media: { path: string; size: number }[] = [];
+const walk = (d: string, f: (p: string) => void) => fs.existsSync(d) && fs.readdirSync(d, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? walk(path.join(d, e.name), f) : f(path.join(d, e.name))));
+walk(path.join(root, 'src/content'), (p) => { if (!/\.mdx?$/.test(p)) return; const s = fs.readFileSync(p, 'utf8'), fm = s.match(/^---\n([\s\S]*?)\n---/); if (fm && YAML.parse(fm[1])?.draft) return; text[path.relative(root, p)] = s; });
+text['src/data/site.json'] = fs.readFileSync(path.join(root, 'src/data/site.json'), 'utf8');
+walk(path.join(root, 'public'), (p) => { if (/\.(png|jpe?g|webp|gif|svg|mp4|webm|pdf)$/i.test(p)) media.push({ path: path.relative(root, p), size: fs.statSync(p).size }); });
+const snap = JSON.stringify({ text, media, repo: site.github.replace(/^https:\/\/github\.com\//, '').replace(/\/$/, '') + '/sandipgtm' }).replace(/</g, '\\u003c');
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" /><title>Site studio</title><link rel="icon" href="/favicon.svg" />
+  </head>
+  <body>
+    <div id="app"><aside id="side"></aside><main id="view" tabindex="-1"><p>Loading the studio…</p></main></div>
+    <dialog id="dlg"></dialog><div id="toast" role="status"></div>
+    <script is:inline type="application/json" id="snap" set:html={snap}></script>
+    <script>import '@/lib/admin.js';</script>
+  </body>
+</html>

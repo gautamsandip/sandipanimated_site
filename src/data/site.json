@@ -1,0 +1,36 @@
+{
+  "url": "https://example.com",
+  "name": "Sandip Gautam",
+  "role": "Mechanical Engineering M.S. student",
+  "intro": "I work across computational and experimental methods to develop, analyze and validate engineering solutions in mechanical design, structures and thermal-fluid systems.",
+  "seeking": "Seeking early-career roles in product design, HVAC systems and thermal-fluid engineering.",
+  "email": "sandipgautam787@gmail.com",
+  "location": "Durham, NH",
+  "linkedin": "https://www.linkedin.com/in/sg177/",
+  "github": "https://github.com/Sandip345",
+  "resume": "/cv/Resume.pdf",
+  "analytics": "G-G6W0KH2LEG",
+  "credential": { "label": "FE Mechanical, passed", "url": "https://account.ncees.org/rn/2630573-1967129-c20adcd" },
+  "research": {
+    "title": "What the surface gives away",
+    "text": "My research looks at a pair of vortices spinning in opposite directions under water. They leave a signature on the surface. I measure that signature and relate it to the flow below, on an AFOSR-funded project with applications in submarine stealth.",
+    "methods": ["Free-surface synthetic schlieren", "Particle image velocimetry", "Flow visualization", "MATLAB analysis"],
+    "link": "/experience/research-assistant"
+  },
+  "sections": { "research": true, "projects": true, "skills": true, "path": true, "contact": true },
+  "skills": [
+    { "title": "Mechanical product design", "items": ["SolidWorks and CATIA V5", "GD&T", "Design for manufacturing", "BOM and procurement", "Test fixtures and rig design", "Prototype and validation"], "shape": "trolley", "project": "aircraft-exhaust-stack-trolley" },
+    { "title": "Structural analysis", "items": ["ANSYS Mechanical", "Static and dynamic analysis", "Stress and failure assessment"], "shape": "chamber", "project": "thermal-vacuum-chamber-design" },
+    { "title": "Thermal and fluid analysis", "items": ["ANSYS Fluent", "Internal and external flows", "Heat transfer modeling", "Turbulence modeling", "Experimental design and analysis"], "shape": "compressor", "project": "axial-flow-compressor-design" },
+    { "title": "Prototyping, test and data", "items": ["Experimental setup and instrumentation", "Sensor calibration and uncertainty", "MATLAB and Python", "LabVIEW data acquisition", "Hardware troubleshooting"], "shape": "airfoil", "project": "lift-drag-data-acquisition" }
+  ],
+  "theme": {
+    "surface": "#f2f3f5", "deep": "#6a3be0", "ink": "#16181c", "accent": "#ff4260", "glow": "#ffc94d",
+    "nightSurface": "#131518", "nightInk": "#eceef1",
+    "hues": {
+      "compressor": "#0b57b5", "piv": "#0f6a38", "chamber": "#3a2bb8", "uav": "#00699c", "airfoil": "#00665e", "trolley": "#7a2a86",
+      "quadcopter": "#17692b", "plate": "#5b2a9c", "gears": "#0b57b5", "exchanger": "#00665e", "globe": "#17409c"
+    }
+  },
+  "motion": { "speed": 1, "density": 1 }
+}

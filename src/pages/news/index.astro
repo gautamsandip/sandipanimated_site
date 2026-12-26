@@ -1,0 +1,15 @@
+---
+import Base from '@/layouts/Base.astro';
+import site from '@/data/site.json';
+import { news, pretty } from '@/lib/content';
+const all = await news();
+---
+<Base title={`News from ${site.name}`} description="Talks, conferences and lab visits.">
+  <section class="lead-in" data-deep data-stop data-view="tank" data-shape="vortex" style="padding-bottom:110px;min-height:74svh"><div class="wrap"><h1>News</h1><p class="intro">Talks, conferences and lab visits.</p></div></section>
+  <section class="sheet"><div class="wrap feed">
+    {all.map((n) => <article>
+      <a href={`/news/${n.slug}/`} tabindex="-1" aria-hidden="true" style="text-decoration:none">{n.data.coverImage ? <img class:list={{ logo: /banner|logo/i.test(n.data.coverImage) }} src={n.data.coverImage} alt="" loading="lazy" /> : <div class="blank">{(n.data.location ?? '').split(',')[0]}</div>}</a>
+      <div><p class="meta">{pretty(n.data.date)}{n.data.location && `, ${n.data.location}`}</p><h2><a href={`/news/${n.slug}/`}>{n.data.title}</a></h2><p>{(n.data.description ?? '').split(/(?<=\.)\s/).slice(0, 2).join(' ')}</p></div>
+    </article>)}
+  </div></section>
+</Base>

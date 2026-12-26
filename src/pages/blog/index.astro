@@ -1,0 +1,13 @@
+---
+import Base from '@/layouts/Base.astro';
+import site from '@/data/site.json';
+import { posts, pretty } from '@/lib/content';
+const all = await posts();
+---
+<Base title={`Blog by ${site.name}`} description="Engineering notes.">
+  <section class="lead-in" data-deep data-stop data-view="tank" data-shape="vortex" style="padding-bottom:110px;min-height:74svh"><div class="wrap"><h1>Blog</h1></div></section>
+  <section class="sheet"><div class="wrap feed">
+    {all.length === 0 && <p>No posts yet. <a href="/news/">Read the news</a> or <a href="/projects/">look at the projects</a>.</p>}
+    {all.map((n) => <article><a href={`/blog/${n.slug}/`} tabindex="-1" aria-hidden="true" style="text-decoration:none">{n.data.coverImage ? <img src={n.data.coverImage} alt="" loading="lazy" /> : <div class="blank">{n.data.tags[0] ?? pretty(n.data.date)}</div>}</a><div><p class="meta">{pretty(n.data.date)}</p><h2><a href={`/blog/${n.slug}/`}>{n.data.title}</a></h2><p>{n.data.description}</p></div></article>)}
+  </div></section>
+</Base>
