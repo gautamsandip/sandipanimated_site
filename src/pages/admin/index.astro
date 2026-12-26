@@ -13,7 +13,7 @@ const walk = (d: string, f: (p: string) => void) => fs.existsSync(d) && fs.readd
 walk(path.join(root, 'src/content'), (p) => { if (!/\.mdx?$/.test(p)) return; const s = fs.readFileSync(p, 'utf8'), fm = s.match(/^---\n([\s\S]*?)\n---/); if (fm && YAML.parse(fm[1])?.draft) return; text[path.relative(root, p)] = s; });
 text['src/data/site.json'] = fs.readFileSync(path.join(root, 'src/data/site.json'), 'utf8');
 walk(path.join(root, 'public'), (p) => { if (/\.(png|jpe?g|webp|gif|svg|mp4|webm|pdf)$/i.test(p)) media.push({ path: path.relative(root, p), size: fs.statSync(p).size }); });
-const snap = JSON.stringify({ text, media, repo: site.github.replace(/^https:\/\/github\.com\//, '').replace(/\/$/, '') + '/sandipanimated_site' }).replace(/</g, '\\u003c');
+const snap = JSON.stringify({ text, media, repo: 'gautamsandip/sandipanimated_site' }).replace(/</g, '\\u003c');
 ---
 <!doctype html>
 <html lang="en">
