@@ -2,13 +2,14 @@
 import { Image } from 'astro:assets';
 import Base from '@/layouts/Base.astro';
 import Stage from '@/components/Stage.astro';
+import ProjectCard from '@/components/ProjectCard.astro';
 import site from '@/data/site.json';
 import photo from '@/assets/profile.jpg';
 import { projects } from '@/lib/content';
 
 const all = await projects(), top = all.filter((p) => p.data.featured), S = site.sections, R = site.research;
 ---
-<Base title={`${site.name} | ${site.role}`} front>
+<Base title={`${site.name} | ${site.role}`}>
   <section class="hero">
     <div class="wrap">
       <div class="say">
@@ -30,27 +31,7 @@ const all = await projects(), top = all.filter((p) => p.data.featured), S = site
       <div class="wrap">
         <h2>Selected Projects</h2>
         <ul class="cards">
-          {top.map((p) => {
-            const d = p.data, title = d.homeTitle ?? d.title, fact = d.facts[0];
-            return (
-              <li class="card">
-                <figure>
-                  <div class="stage" data-stage data-shape={d.shape} data-zoom="1.08" id={`model-${p.slug}`}>
-                    <img src={d.homeImage ?? d.coverImage} alt={d.homeAlt ?? d.coverAlt ?? title} width="960" height="640" />
-                    <div class="turn" data-grab role="img" aria-label={`3D model: ${title}. Drag it or use the arrow keys to turn it.`} hidden></div>
-                  </div>
-                  <figcaption data-still={d.homeCaption}>{d.homeCaption}</figcaption>
-                </figure>
-                <h3>{title}</h3>
-                <p>{d.homeText ?? d.lead ?? d.description}</p>
-                {fact && <p class="metric"><strong>{fact.value}</strong> {fact.label}</p>}
-                <div class="links">
-                  <a href={`/projects/${p.slug}/`}>{d.homeLink ?? 'View project'}</a>
-                  <button type="button" data-explore={`model-${p.slug}`} aria-pressed="false" aria-label={`Explore 3D model: ${title}`}>Explore 3D model</button>
-                </div>
-              </li>
-            );
-          })}
+          {top.map((p) => <ProjectCard p={p} level="h3" explore />)}
         </ul>
         <p class="after"><a class="btn alt" href="/projects/">View All Projects</a></p>
       </div>
@@ -97,7 +78,7 @@ const all = await projects(), top = all.filter((p) => p.data.featured), S = site
         <ul class="roles">
           {site.background.map((b) => <li><div><h3>{b.title}</h3><p class="place">{b.place}</p></div><div>{b.text && <p>{b.text}</p>}{b.link && <p><a href={b.link}>{b.linkText}</a></p>}</div></li>)}
         </ul>
-        <p class="after links"><a href="/experience/">Full experience and education</a><a href="/news/">Talks, conferences and lab visits</a></p>
+        <p class="after links"><a href="/experience/">Full experience and education</a><a href="/news/">Talks &amp; Research Updates</a></p>
       </div>
     </section>
   )}

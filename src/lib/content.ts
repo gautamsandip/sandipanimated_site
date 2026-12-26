@@ -26,19 +26,3 @@ export const education = async () => (await getCollection('education', live)).so
 export const news = async () => (await getCollection('news', live)).sort((a, b) => when(b.data.date) - when(a.data.date));
 const hasPosts = Object.keys(import.meta.glob('../content/blog/*.{md,mdx}')).length > 0;
 export const posts = async () => (hasPosts ? await getCollection('blog', live) : []).sort((a, b) => when(b.data.date) - when(a.data.date));
-
-// Everything with a place on the map, newest first
-export async function journey() {
-  const rows = [
-    ...(await experience()).map((e) => ({ kind: 'Work', date: span(e.data.start, e.data.end), t: when(e.data.start), title: e.data.title, sub: e.data.company, place: e.data.location, lat: e.data.lat, lon: e.data.lon, href: `/experience/${e.slug}/` })),
-    ...(await education()).map((e) => ({ kind: 'Study', date: span(e.data.start, e.data.end), t: when(e.data.start), title: e.data.degree, sub: e.data.school, place: e.data.location, lat: e.data.lat, lon: e.data.lon, href: '/experience/#education' })),
-    ...(await news()).map((e) => ({ kind: 'News', date: pretty(e.data.date), t: when(e.data.date), title: e.data.title, sub: '', place: e.data.location, lat: e.data.lat, lon: e.data.lon, href: `/news/${e.slug}/` }))
-  ];
-  return rows.sort((a, b) => b.t - a.t);
-}
-// Unique places in the order they first happened, for the globe's route
-export async function places() {
-  const out: { lat: number; lon: number }[] = [];
-  for (const r of (await journey()).reverse()) if (r.lat != null && r.lon != null && !out.some((p) => Math.abs(p.lat - r.lat!) < 0.6 && Math.abs(p.lon - r.lon!) < 0.6)) out.push({ lat: r.lat, lon: r.lon });
-  return out;
-}

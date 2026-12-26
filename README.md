@@ -14,13 +14,27 @@ Netlify builds it from `netlify.toml`. Every push to the main branch updates the
 
 ## Edit it in the browser
 
-Open `/admin/`. You can try everything without signing in. To publish, connect GitHub:
+Open `/admin/` and sign in with GitHub. Only the `gautamsandip` account gets in. A sign-in lasts 8 hours.
 
-1. Create a fine-grained token at https://github.com/settings/personal-access-tokens/new
-2. Give it access to this repository only, with **Contents: Read and write**.
-3. Paste it into the studio. It is sent only to GitHub.
+One-time setup:
 
-Anyone can open `/admin/`, but nobody can change the site without a token.
+1. Signed in to GitHub as `gautamsandip`, open https://github.com/settings/apps/new and fill in:
+   - **GitHub App name:** anything, such as `sandip-site-studio`
+   - **Homepage URL:** your site's address
+   - **Callback URL:** your site's address followed by `/auth/callback`
+   - **Webhook:** untick **Active**
+   - **Repository permissions > Contents:** Read and write
+   - **Where can this app be installed:** Only on this account
+2. Create it. Copy the **Client ID**, then choose **Generate a new client secret** and copy that too.
+3. Choose **Install App**, then **Only select repositories**, and pick this repository.
+4. In Netlify, open **Project configuration > Environment variables** and add:
+   - `ADMIN_GITHUB_CLIENT_ID`
+   - `ADMIN_GITHUB_CLIENT_SECRET` (mark it as secret)
+5. Deploy the site again.
+
+Never put the secret in a file or in GitHub. If your site's address changes, update the callback URL. To sign out everywhere, generate a new secret, replace it in Netlify, deploy, and delete the old one.
+
+On your own computer, `/admin/` opens without signing in, but it cannot publish.
 
 ## Where things are
 
@@ -29,16 +43,18 @@ Anyone can open `/admin/`, but nobody can change the site without a token.
 | Name, intro, links, skills, colors, sections | `src/data/site.json` |
 | Color of each 3D object | `theme.hues` in `src/data/site.json` |
 | Projects, experience, education, news, blog | `src/content/` |
+| Project filters | `src/lib/categories.ts` |
+| Project cards and case study layout | `src/components/ProjectCard.astro`, `src/pages/projects/[slug].astro` |
 | 3D scenes, camera and water | `src/engine/index.js` |
 | 3D objects | `src/engine/shapes.js` |
 | Home page | `src/pages/index.astro` |
-| Still images for the home page | `public/images/home/` |
+| Project and home page images | `public/images/projects/`, `public/images/home/` |
 | Styles | `src/styles/site.css` |
 | Studio | `src/lib/admin.js` |
+| Studio sign-in | `netlify/edge-functions/admin.js` |
 
-The home page shows projects marked `featured`. Their `home…` fields set the title, text and
-image used there. Only one 3D canvas ever runs: `src/lib/client.js` moves it to the panel on
-screen and the others show a still image.
+The home page shows projects marked `featured`. Each project's title, `lead`, first number in `facts` and `coverImage` are
+shared by the home page, the Projects page and its case study.
 
 Each project picks its 3D object with `shape:`. To add an object, write a builder in
 `shapes.js` and add it to `SHAPES`. It then appears in the studio too.

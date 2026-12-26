@@ -1,10 +1,9 @@
 // Runs once per visit. Page-specific setup happens in `page()`, which is
 // called again after every page change.
-import { Engine } from '@/engine/index.js';
 
 const root = document.documentElement, $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
-let engine = null;
+let engine = null, booting = false;
 
 function theme() {
   $('[data-night-toggle]')?.setAttribute('aria-pressed', root.hasAttribute('data-night'));
@@ -14,18 +13,20 @@ function theme() {
   engine.colors({ cSurf: v('--surf'), cDeep: v('--surf'), cInk: v('--ink'), cBody: v('--object'), cHot: v('--object-hot'), cPale: v('--object-pale') });
   engine.calm = root.hasAttribute('data-calm');
 }
-function boot() {
-  const canvas = $('#tank'); if (engine || !canvas) return;
+async function boot() {
+  const canvas = $('#tank'); if (engine || booting || !canvas || !stages.length) return; // pages without a panel never load the 3D code
+  booting = true;
   try {
+    const { Engine } = await import('@/engine/index.js');
     engine = new Engine(canvas, JSON.parse(canvas.dataset.config || '{}'));
     window.__gl = engine; root.setAttribute('data-gl', '');
-    canvas.addEventListener('webglcontextlost', () => { root.removeAttribute('data-gl'); window.__gl = null; engine.stopLoop(); });
-    engine.start();
-  } catch (e) { console.warn('3D is unavailable here, showing the plain version.', e); canvas.hidden = true; }
+    canvas.addEventListener('webglcontextlost', () => { root.removeAttribute('data-gl'); window.__gl = null; engine.stopLoop(); open(null); enter(null); engine = null; });
+    engine.paused = true; engine.start(); theme(); pick();
+  } catch (e) { engine = null; console.warn('3D is unavailable here, showing the still images.', e); canvas.hidden = true; }
 }
 
 // -------------------------------------------------------------- Panels
-// The home page has several places for 3D but only ever one canvas. It moves to
+// Pages have several places for 3D but only ever one canvas. It moves to
 // the panel on screen, and every other panel shows its still image.
 let stages = [], stage = null, opened = null;
 const tuned = { depth: 0.85, strength: 1 }; // what the research sliders say
@@ -40,10 +41,10 @@ function enter(next) {
 function open(next) {
   opened = next;
   $$('[data-explore]').forEach((b) => {
-    const on = next?.id === b.dataset.explore, cap = b.closest('.card').querySelector('figcaption');
+    const on = next?.id === b.dataset.explore, cap = b.closest('[data-model]').querySelector('figcaption');
     b.setAttribute('aria-pressed', on); b.textContent = on ? 'Show image' : 'Explore 3D model';
-    b.setAttribute('aria-label', b.textContent + ': ' + b.closest('.card').querySelector('h3').textContent);
-    cap.textContent = on ? 'Simplified 3D model. Drag to turn it.' : cap.dataset.still;
+    b.setAttribute('aria-label', `${b.textContent}: ${b.dataset.name}`);
+    cap.textContent = on ? 'Simplified 3D model. Drag to rotate, or use the arrow keys.' : cap.dataset.still ?? '';
   });
   pick();
 }
@@ -66,7 +67,7 @@ addEventListener('pointermove', (e) => {
 }, { passive: true });
 addEventListener('pointerdown', (e) => {
   if (!engine) return;
-  if (e.target.closest?.('[data-grab]')) { drag = { x: e.clientX, y: e.clientY }; engine.dragging = true; root.setAttribute('data-dragging', ''); $$('.grab span').forEach((s) => (s.hidden = true)); }
+  if (e.target.closest?.('[data-grab]')) { drag = { x: e.clientX, y: e.clientY }; engine.dragging = true; root.setAttribute('data-dragging', ''); }
   if (!e.target.closest?.('a,button,input,textarea,dialog')) engine.pointer(e.clientX, e.clientY, true);
 }, { passive: true });
 const drop = () => { drag = null; if (engine) engine.dragging = false; root.removeAttribute('data-dragging'); };
@@ -80,7 +81,7 @@ document.addEventListener('click', (e) => {
   if (t.matches('[data-menu]')) t.setAttribute('aria-expanded', $('.top').toggleAttribute('data-open'));
   if (t.closest('.top nav a, .top .home')) { $('.top').removeAttribute('data-open'); $('[data-menu]').setAttribute('aria-expanded', 'false'); }
   if (t.matches('[data-search]')) openSearch();
-  if (t.matches('.prose img')) { const d = $('#light'), im = $('img', d); im.src = t.currentSrc || t.src; im.alt = t.alt; $('figcaption', d).textContent = t.closest('figure')?.querySelector('figcaption')?.textContent.trim() || t.alt; d.showModal(); }
+  if (t.matches('.prose img, img.photo:not(a img)')) { const d = $('#light'), im = $('img', d); im.src = t.currentSrc || t.src; im.alt = t.alt; $('figcaption', d).textContent = t.closest('figure')?.querySelector('figcaption')?.textContent.trim() || t.alt; d.showModal(); }
   if (t.matches('[data-explore]')) { const s = document.getElementById(t.dataset.explore); open(opened === s ? null : s); }
   if (t.matches('[data-close]')) t.closest('dialog').close();
 });
@@ -104,48 +105,11 @@ async function hits(q) {
 document.addEventListener('input', (e) => { if (e.target.id === 'q') hits(e.target.value); });
 document.addEventListener('click', (e) => { if (e.target.closest?.('#hits a')) $('#search').close(); });
 
-// ------------------------------------------------------------- scroll state
-let deeps = [], lists = [];
-function scrolled() {
-  pick();
-  const top = $('.top'), at = 34;
-  top?.toggleAttribute('data-on-deep', deeps.some((d) => { const r = d.getBoundingClientRect(); return r.top <= at && r.bottom > at; }));
-  let active = null;
-  for (const L of lists) {
-    if (!L.hovering) {
-      const mid = innerHeight * (innerWidth < 800 ? 0.68 : 0.5), box = L.el.getBoundingClientRect(); let best, d = 1e9;
-      for (const r of L.rows) { if (r.hidden) continue; const q = r.getBoundingClientRect(), m = Math.abs(q.top + q.height / 2 - mid); if (m < d) { d = m; best = r; } }
-      if (box.top < innerHeight * 0.95 && box.bottom > innerHeight * 0.2) { active = L; choose(L, best); }
-    } else active = L;
-    // On phones the list slides under the 3D object, so rows fade as they reach it
-    const phone = innerWidth <= 800 && engine;
-    for (const r of [L.head, ...L.rows]) {
-      if (!r) continue; const title = r === L.head, y = r.getBoundingClientRect().top + (title ? innerHeight * 0.56 : 0);
-      r.style.opacity = phone ? Math.min(1, Math.max(0, (y - innerHeight * 0.43) / 60)) * (title || r.hasAttribute('data-now') ? 1 : 0.7) : '';
-    }
-  }
-  if (!active && engine?.override) engine.override = null;
-}
-function choose(L, r) {
-  if (!r || (L.now === r && !r.dataset.lat)) { if (r?.dataset.shape && engine) engine.override = r.dataset.shape; return; }
-  L.now = r; L.rows.forEach((q) => q.toggleAttribute('data-now', q === r));
-  if (!engine) return;
-  if (r.dataset.shape) engine.override = r.dataset.shape; else engine.override = null;
-  if (r.dataset.lat) engine.focus(+r.dataset.lat, +r.dataset.lon);
-}
-addEventListener('scroll', scrolled, { passive: true }); addEventListener('resize', scrolled);
+addEventListener('scroll', pick, { passive: true }); addEventListener('resize', pick);
 
 // ---------------------------------------------------------------- each page
 function page() {
-  stages = $$('[data-stage]'); stage = opened = null; boot(); theme();
-  if (engine && !stages.length) { engine.setStage(null); engine.paused = false; }
-  deeps = $$('[data-deep]'); 
-  lists = $$('[data-rows]').map((el) => ({ el, rows: $$('[data-row]', el), head: el.parentElement.querySelector('header'), hovering: false, now: null }));
-  for (const L of lists) {
-    for (const r of L.rows) for (const ev of ['pointerenter', 'focusin']) r.addEventListener(ev, (e) => { if (e.pointerType === 'touch') return; L.hovering = true; choose(L, r); });
-    for (const ev of ['pointerleave', 'focusout']) L.el.addEventListener(ev, () => (L.hovering = false));
-  }
-  engine?.scan();
+  stages = $$('[data-stage]'); stage = opened = null; if (engine) engine.paused = true; boot(); theme();
   $$('.top nav a').forEach((a) => { const p = new URL(a.href, location.href).pathname; p !== '/' && location.pathname.startsWith(p) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
 
   // Research: the visitor moves the vortices and watches the surface respond
@@ -157,7 +121,8 @@ function page() {
   // Filters on the projects page
   $$('[data-filter]').forEach((b) => b.addEventListener('click', () => {
     $$('[data-filter]').forEach((q) => q.setAttribute('aria-pressed', q === b)); const f = b.dataset.filter;
-    lists[0].rows.forEach((r) => (r.hidden = !!f && !r.dataset.tags.split('|').includes(f))); scrolled();
+const cards = $$('[data-cards] > li'), shown = cards.filter((c) => (c.hidden = !!f && !c.dataset.in.split('|').includes(f), !c.hidden)).length;
+    $('[data-count]').textContent = `${shown} project${shown === 1 ? '' : 's'}`; pick();
   }));
   // Contact form: sent to Netlify in the background
   const form = $('form[data-contact]');
@@ -170,6 +135,6 @@ function page() {
   const toc = $('.toc ul'), heads = $$('.prose h2');
   if (toc && !toc.children.length) { heads.forEach((h) => { const li = document.createElement('li'), a = document.createElement('a'); a.href = '#' + h.id; a.textContent = h.textContent; li.append(a); toc.append(li); }); if (heads.length < 2) toc.closest('.toc').hidden = true; }
   if (heads.length > 1) { const io = new IntersectionObserver((es) => es.forEach((q) => { if (q.isIntersecting) $$('.toc a').forEach((a) => a.toggleAttribute('data-now', a.hash === '#' + q.target.id)); }), { rootMargin: '-10% 0px -75% 0px' }); heads.forEach((h) => io.observe(h)); }
-  scrolled();
+  pick();
 }
 document.addEventListener('astro:page-load', page);

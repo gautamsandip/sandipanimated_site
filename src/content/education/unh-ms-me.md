@@ -1,9 +1,10 @@
 ---
 school: University of New Hampshire
 location: Durham, NH, USA
-degree: Master of Science in Mechanical Engineering
-start: Aug 2024
-end: Dec 2026
+degree: M.S. in Mechanical Engineering
+start: August 2024
+end: December 2026
+note: "Thesis: Surface Signatures of Vortex Structures in Shallow-Water Environments"
 courses:
   - Analytical Fluid Mechanics
   - Ocean Waves & Tides

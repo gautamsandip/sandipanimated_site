@@ -1,22 +1,19 @@
 ---
 import Base from '@/layouts/Base.astro';
+import ProjectCard from '@/components/ProjectCard.astro';
 import site from '@/data/site.json';
 import { projects } from '@/lib/content';
-const all = await projects(), count: Record<string, number> = {};
-const clean = (t: string) => t.trim();
-all.forEach((p) => p.data.tags.map(clean).forEach((t) => (count[t] = (count[t] || 0) + 1)));
-const tags = Object.entries(count).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).map(([t]) => t);
+import { CATEGORIES } from '@/lib/categories';
+const all = await projects(), intro = 'Selected work in mechanical design, experimental testing, and thermal-fluid analysis.';
+const used = CATEGORIES.filter((c) => all.some((p) => p.data.categories.includes(c)));
 ---
-<Base title={`Projects by ${site.name}`} description="Compressor design, flow measurement, vacuum chambers, aircraft and more. Each project has its own 3D model.">
-  <div data-deep>
-    <section class="lead-in steer" data-stop data-view="object" data-shape={all[0]?.data.shape} style="padding-bottom:140px">
-      <div class="wrap"><div class="col">
-        <header><h1>Projects</h1>
-        {tags.length > 1 && <div class="filters" role="group" aria-label="Filter by skill"><button type="button" data-filter="" aria-pressed="true">All {all.length}</button>{tags.map((t) => <button type="button" data-filter={t} aria-pressed="false">{t}</button>)}</div>}</header>
-        <ul class="pick" data-rows>
-          {all.map((p) => <li data-row data-shape={p.data.shape} data-tags={p.data.tags.map(clean).join('|')}><a href={`/projects/${p.slug}/`}><h2>{p.data.short ?? p.data.title}</h2><p>{p.data.lead ?? p.data.description}</p><p>{p.data.period}</p></a></li>)}
-        </ul>
-      </div></div>
-    </section>
+<Base title={`Engineering Projects | ${site.name}`} description={intro}>
+  <div class="wrap page">
+    <header class="heading"><h1>Engineering Projects</h1><p>{intro}</p></header>
+    <div class="filters" role="group" aria-label="Filter projects">
+      {['All Projects', ...used].map((c, i) => <button type="button" data-filter={i ? c : ''} aria-pressed={i ? 'false' : 'true'}>{c}</button>)}
+    </div>
+    <p class="count" role="status" data-count>{all.length} projects</p>
+    <ul class="cards" data-cards>{all.map((p) => <ProjectCard p={p} />)}</ul>
   </div>
 </Base>

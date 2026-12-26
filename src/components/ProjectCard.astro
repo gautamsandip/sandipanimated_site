@@ -1,0 +1,18 @@
+---
+// Used on the home page and the Projects page
+import Shot from '@/components/Shot.astro';
+const { p, level = 'h2', explore = false } = Astro.props, d = p.data, H = level, href = `/projects/${p.slug}/`;
+const metric = d.facts.find((f: any) => /\d/.test(f.value));
+---
+<li class="card" data-model data-in={d.categories.join('|')}>
+  <Shot p={p} href={href} />
+  <H><a href={href}>{d.title}</a></H>
+  <p>{d.lead ?? d.description}</p>
+  <div class="end">
+    {metric && <p class="metric"><strong>{metric.value}</strong> {metric.label}</p>}
+    <div class="links">
+      <a href={href} aria-label={`View case study: ${d.title}`}>View case study</a>
+      {explore && <button type="button" data-explore={`model-${p.slug}`} data-name={d.title} aria-pressed="false" aria-label={`Explore 3D model: ${d.title}`}>Explore 3D model</button>}
+    </div>
+  </div>
+</li>

@@ -1,9 +1,9 @@
 ---
-school: Tribhuvan University, Institute of Engineering, Pulchowk Campus
+school: Tribhuvan University, Pulchowk Campus
 location: Lalitpur, Nepal
-degree: Bachelor of Engineering in Aerospace Engineering
-start: Nov 2018
-end: Apr 2023
+degree: B.E. in Aerospace Engineering
+start: November 2018
+end: April 2023
 courses:
   - Fluid Dynamics
   - Aerodynamics

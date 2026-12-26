@@ -1,18 +1,25 @@
 ---
-title: "Visiting Research Collaborators at Montana State University"
-description: "I traveled to Montana State University to meet with our research collaborators working on the near-field dynamics of vortex–surface interactions. During the visit, I observed their experimental facilities, learned about their advanced flow visualization techniques, and examined their Particle Image Velocimetry (PIV) setup to support the development of a similar system at UNH. The visit provided a valuable opportunity to exchange ideas, strengthen collaborative research efforts, and gain practical insights into experimental methodologies used in vortex-dominated flows."
+title: "Research Visit to Montana State University"
+description: "I visited our research collaborators in Bozeman to learn their flow visualization and particle image velocimetry (PIV) methods."
 date: "2025-08-03"
-location: Bozeman, Montana, USA
+location: "Bozeman, Montana, USA"
 coverImage: "/videos/uploads/news/msu_visit/flow_vis_poster.jpg"
 coverAlt: "Dye visualization of counter-rotating vortices"
+coverCaption: "Dye visualization of counter-rotating vortices at Montana State"
+tags:
+  - "Lab Visit"
+  - "PIV"
+  - "Flow Visualization"
 lat: 45.667
 lon: -111.05
 ---
+
+The group at Montana State University studies how vortices interact with the surface close to where they form. I saw their experimental facilities and studied their PIV setup to help develop a similar system at UNH.
+
 ## Technical Experience
 
-During the visit, I gained hands-on experience with dye-based flow visualization techniques to study counter-rotating vortex structures. In addition, I performed quantitative analyses using Particle Image Velocimetry (PIV) measurements to characterize the associated counter-rotating vortex (CRV) pair and evaluate its near-field evolution.
+I used dye to make counter-rotating vortex structures visible. I also analyzed PIV measurements of the vortex pair to see how it develops close to its source.
 
----
 ## Gallery
 
 <div class="my-10">

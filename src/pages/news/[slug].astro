@@ -4,4 +4,4 @@ import { news, pretty } from '@/lib/content';
 export async function getStaticPaths() { return (await news()).map((n) => ({ params: { slug: n.slug }, props: { n } })); }
 const { n } = Astro.props, d = n.data; const { Content } = await n.render();
 ---
-<Article title={d.title} meta={[pretty(d.date), d.location].filter(Boolean).join(', ')} lead={d.description} image={d.coverImage} tags={d.tags} view="tank" back="/news/" backLabel="All news"><Content /></Article>
+<Article title={d.title} meta={[pretty(d.date), d.location].filter(Boolean).join(' · ')} lead={d.description} image={d.coverImage} imageAlt={d.coverAlt} imageCaption={d.coverCaption} tags={d.tags} back="/news/" backLabel="Back to Talks & Research Updates"><Content /></Article>

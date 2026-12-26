@@ -1,33 +1,37 @@
 ---
-title: Bijuli – Powerline Inspection Fixed Wing Battery Powered UAV
-period: Jun 2022 – Jan 2023
+title: "Bijuli Powerline Inspection UAV"
+period: "Jun 2022 – Jan 2023"
 order: 4
-featured: false
-shape: uav
-short: Bijuli UAV
-lead: "A battery-powered aircraft for inspecting power lines across mountain terrain."
+shape: "uav"
+lead: "Developed a battery-powered fixed-wing aircraft concept for inspecting power lines across mountainous terrain."
+categories:
+  - "Mechanical Design"
+  - "Thermal-Fluids & CFD"
 facts:
   - value: "2.8 m"
     label: "wingspan"
   - value: "8 kg"
-    label: "maximum takeoff weight"
+    label: "target maximum takeoff weight"
   - value: "50–60 km"
-    label: "inspection range"
-description: This project involved the conceptual design, aerodynamic analysis, and performance evaluation of a fixed-wing unmanned aerial vehicle (UAV) intended for power line inspection in challenging terrain and weather conditions. The aircraft, named Bijuli, was designed to operate in the mountainous environment of Nepal, where long endurance, stable low-speed flight, and reliable imaging capability are critical. The primary objective was to develop a cost-effective battery-powered UAV capable of covering a 50–60 km inspection corridor while maintaining aerodynamic stability, efficient cruise performance, and short takeoff and landing capability.
-
+    label: "target inspection range"
+description: "The goal was a low-cost electric aircraft that could inspect 50 to 60 km of power line in Nepal’s mountains, with stable slow flight for imaging and short takeoff and landing. This is a design and simulation study."
 description2:
-  - "Designed 2.8 m span, 8 kg MTOW fixed-wing UAV using XFLR5/X-Plane to meet 50–60 km inspection range at 18 m/s cruise while maintaining positive static margin for stable autonomous flight"
-  - "Achieved low stall speed (~3.23 m/s) and short-field performance (21.9 m takeoff, 43.4 m landing) through high aspect ratio wing (AR=10) and lift-to-drag optimization"
-  - "Performed trim, neutral point, climb/descent, and Cooper-Harper handling analysis to validate longitudinal stability, endurance efficiency, and safe low-speed operation in mountainous terrain"
-  
-coverImage: "/images/uploads/projects/UAV/UAV_cover.png"
+  - "Sized a high-wing aircraft with a 2.8 m span and an aspect ratio of 10 for an 18 m/s cruise."
+  - "Used XFLR5 and X-Plane to study trim, neutral point, and longitudinal stability."
+  - "Evaluated climb, descent, stall, takeoff, and landing performance in simulation."
+  - "Assessed handling using the Cooper-Harper rating scale."
+coverImage: "/images/projects/uav.webp"
+coverAlt: "CAD model of a high-wing aircraft with a rear propeller and a twin-boom tail"
+coverCaption: "CAD model of the Bijuli aircraft"
 tags:
-  - Aerodynamics
-  - UAV Design
-  - xflr5
+  - "Aerodynamics"
+  - "UAV Design"
+  - "XFLR5"
+  - "X-Plane"
 ---
-## Design Requirements and Mission Constraints
-The aircraft was designed under the following constraints:
+
+## Design Targets
+The concept was sized for these targets:
 * Maximum takeoff weight: 8 kg
 * Cruise speed: 18 m/s
 * Range: 50–60 km
@@ -35,6 +39,7 @@ The aircraft was designed under the following constraints:
 * Electric propulsion system
 * Short-field takeoff and landing capability
 * Maximum camera field of view during cruise
+
 The mission profile required sustained straight-and-level flight over transmission corridors, with stable imaging and low stall speed to ensure safe maneuvering near infrastructure.
 
 <figure class="mt-6 mb-4">
@@ -47,27 +52,27 @@ The mission profile required sustained straight-and-level flight over transmissi
   </div>
 
   <figcaption class="mt-3 text-center text-sm text-gray-500 italic">
-    Mission Profile
+    Design mission: climb, cruise along the power line, and descend.
   </figcaption>
 </figure>
 
 ---
-## Aerodynamic Configuration and Geometry
+## Methods: Wing and Layout
 The UAV features a high-wing configuration for enhanced lateral stability and ground clearance. The wing design includes:
 * Wingspan: 2.8 m
 * Aspect ratio: 10
 * Root chord: 0.28 m
 * Tip chord: 0.28 m
 * Zero sweep angle
-* MAC: 0.14 m
+
 The high aspect ratio improves lift-to-drag ratio, enhancing cruise efficiency and endurance. Zero sweep was selected to simplify construction and maintain predictable stall characteristics.
 
 ---
-## Longitudinal Stability and Neutral Point Determination
+## Results: Longitudinal Stability
 
-Static longitudinal stability was evaluated through trim curve analysis and neutral point estimation. The neutral point was determined both experimentally and via XFLR/X-Plane simulation methods. The trim versus lift coefficient curves allowed estimation of aerodynamic center location and stability margin.
+Static longitudinal stability was evaluated through trim curve analysis and neutral point estimation. The neutral point was estimated with XFLR5 and X-Plane. The trim versus lift coefficient curves allowed estimation of aerodynamic center location and stability margin.
 
-The aircraft demonstrated positive static stability with acceptable static margin for safe autonomous flight operations.
+The model showed a positive static margin.
 
 <figure class="mt-6 mb-4">
   <div class="flex justify-center">
@@ -79,7 +84,7 @@ The aircraft demonstrated positive static stability with acceptable static margi
   </div>
 
   <figcaption class="mt-3 text-center text-sm text-gray-500 italic">
-    Trim VS CLmax (X-Plane simulated value)
+    Simulation (X-Plane): elevator trim against lift coefficient for three center-of-gravity positions.
   </figcaption>
 </figure>
 
@@ -93,13 +98,13 @@ The aircraft demonstrated positive static stability with acceptable static margi
   </div>
 
   <figcaption class="mt-3 text-center text-sm text-gray-500 italic">
-    Neutral point calculation-experimental value
+    Neutral point estimated by extrapolating the trim slopes to zero.
   </figcaption>
 </figure>
 
 ---
-## Performance Analysis
-Performance metrics were evaluated under steady and climb/descent conditions.
+## Results: Performance
+I evaluated steady flight, climb, and descent in X-Plane.
 ### Cruise Performance
 * Cruise speed: 18 m/s
 * Lift-to-drag optimized for endurance
@@ -108,7 +113,7 @@ Performance metrics were evaluated under steady and climb/descent conditions.
 Sawtooth climb and descent maneuvers were analyzed to evaluate rate of climb and sink rate behavior.
 
 ### Stall Characteristics
-Stall speed was estimated at approximately 3.23 m/s, ensuring safe low-speed operation during inspection passes.
+Stall speed was evaluated at several altitudes in the simulation.
 
 <figure class="mt-6 mb-4">
   <div class="flex justify-center">
@@ -120,7 +125,7 @@ Stall speed was estimated at approximately 3.23 m/s, ensuring safe low-speed ope
   </div>
 
   <figcaption class="mt-3 text-center text-sm text-gray-500 italic">
-    True Airspeed vs Climb Rate
+    Simulation: true airspeed against climb rate.
   </figcaption>
 </figure>
 
@@ -134,7 +139,7 @@ Stall speed was estimated at approximately 3.23 m/s, ensuring safe low-speed ope
   </div>
 
   <figcaption class="mt-3 text-center text-sm text-gray-500 italic">
-    True Airspeed vs Descent Rate
+    Simulation: airspeed against descent rate.
   </figcaption>
 </figure>
 
@@ -149,14 +154,14 @@ Stall speed was estimated at approximately 3.23 m/s, ensuring safe low-speed ope
   </div>
 
   <figcaption class="mt-3 text-center text-sm text-gray-500 italic">
-    Stall Speed vs Altitude for both KTAS and KCAS
+    Simulation: stall speed against altitude, in true and calibrated airspeed.
   </figcaption>
 </figure>
 
 ---
-## Dynamic Stability and Handling (Cooper-Harper Evaluation)
+## Results: Handling
 
-Handling qualities were assessed using Cooper-Harper criteria to evaluate pilot workload and controllability. The aircraft demonstrated acceptable handling qualities for semi-autonomous inspection operations.
+Handling qualities were assessed using Cooper-Harper criteria to evaluate pilot workload and controllability. The simulated aircraft had acceptable handling for semi-autonomous inspection.
 <figure class="mt-6 mb-4">
   <div class="flex justify-center">
     <img 
@@ -167,21 +172,10 @@ Handling qualities were assessed using Cooper-Harper criteria to evaluate pilot 
   </div>
 
   <figcaption class="mt-3 text-center text-sm text-gray-500 italic">
-    Handling quality assessment using Cooper-Harper rating scale.
+    Simulation: flight data used for the Cooper-Harper handling assessment.
   </figcaption>
 </figure>
 
 ---
-## Propulsion and Field Performance
-The propulsion system included an electric motor rated at 100 HP equivalent power with a 0.4 m diameter propeller and 22-inch pitch. Takeoff distance was estimated at 21.9 m and landing distance at 43.4 m, enabling operation from short improvised runways.
-
----
-## Technical Significance
-This project demonstrates:
-* Conceptual aircraft design from mission requirements
-* Aerodynamic performance modeling
-* Stability analysis and neutral point estimation
-* Flight envelope and stall characterization
-* Handling quality evaluation
-* Electric propulsion integration
-The final design provides a viable low-cost solution for power line inspection in rugged terrain.
+## Results: Takeoff and Landing
+The estimated takeoff distance was 21.9 m and the estimated landing distance was 43.4 m.

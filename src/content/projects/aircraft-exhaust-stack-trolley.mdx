@@ -1,42 +1,43 @@
 ---
-title: Aircraft Exhaust Stack Trolley
+title: "Aircraft Exhaust Stack Trolley"
 period: "2020"
 order: 6
-featured: false
-shape: trolley
-short: Exhaust trolley
-lead: "A welded trolley that carries aircraft exhaust stacks safely around the lab."
+shape: "trolley"
+lead: "Designed a welded trolley for moving aircraft exhaust stacks around the lab and evaluated its stability."
+categories:
+  - "Mechanical Design"
 facts:
   - value: "54.5 kg"
-    label: "final mass"
+    label: "final design mass"
   - value: "55°"
-    label: "tip-over angle"
+    label: "calculated tip-over angle"
   - value: "Rs. 15,840"
     label: "estimated cost"
-description: This project involved the conceptualization, structural design, analysis, and cost evaluation of a material-handling trolley intended for safe storage and transportation of aircraft exhaust stack tube pipes. The objective was to design a structurally efficient, manufacturable, and cost-effective trolley capable of securely housing multiple exhaust components while maintaining mobility and operational safety within a laboratory environment.
-
+description: "The goal was a trolley weighing less than 60 kg that could hold several irregular exhaust stack parts, roll easily around the lab, and be welded from standard steel sections."
 description2:
-  - "Developed and evaluated three structural concepts in CATIA for aircraft exhaust stack storage, reducing mass from 108 kg (Option A) to optimized 54.5 kg final design while meeting <60 kg requirement"
-  - "Performed structural FEA and analytical member force calculations to validate welded steel frame under static loading; confirmed stresses below yield and negligible deflection under service conditions"
-  - "Conducted stability and transport analysis (CG, rolling friction, incline testing), demonstrating 55° tip-over resistance and mobility on 12° incline with 120 N push force; completed BoQ with total cost ≈ Rs. 15,840"
-
-coverImage: "/images/uploads/projects/trolley/Trolley.png"
+  - "Developed three designs in CATIA, from 108 kg down to the selected 54.5 kg version."
+  - "Checked the welded steel frame with finite element analysis and hand calculations of member forces."
+  - "Calculated a tip-over angle of about 55° and a 120 N push force on a 12° incline."
+  - "Prepared the bill of quantities, with an estimated cost of about Rs. 15,840."
+coverImage: "/images/projects/trolley.webp"
+coverAlt: "CAD render of a two-level steel trolley with caster wheels and a push handle"
+coverCaption: "CAD render of the selected trolley design"
 tags:
-  - Mechanical Design
-  - CATIA
+  - "CATIA"
+  - "FEA"
+  - "Welded Structures"
+  - "Cost Estimation"
 ---
-The work progressed through three major stages: conceptual design comparison, structural evaluation via analytical and numerical methods, and detailed fabrication-oriented modeling.
 
 ## Design Requirements and Constraints
-The design was governed by functional, structural, manufacturing, and economic constraints.
-
-Key requirements included:
+The trolley needed:
 * Maximum trolley weight below 60 kg
 * Multi-level storage configuration
 * Safe containment of irregularly shaped exhaust pipes
 * Rolling mobility using rubber wheels
 * Welded steel structure for rigidity
 * Compact footprint to minimize laboratory space usage
+
 The trolley needed to ensure structural integrity under static loading conditions while allowing easy access to stored components.
 
 <figure class="mt-6 mb-4">
@@ -49,13 +50,13 @@ The trolley needed to ensure structural integrity under static loading condition
   </div>
 
   <figcaption class="mt-3 text-center text-sm text-gray-500 italic">
-    Aircraft exhaust stack components requiring structured storage.
+    Aircraft exhaust stack parts that the trolley needed to hold.
   </figcaption>
 </figure>
 
 ---
-## Conceptual Design and Option Selection
-Three distinct design configurations were developed and modeled in CATIA:
+## Methods: Comparing Three Designs
+I modeled three designs in CATIA:
 * Option A – Simplified open-frame structure
 * Option B – Single-level platform with vertical support
 * Option C – Two-storey reinforced structure with integrated casing
@@ -64,6 +65,7 @@ Quantitative comparison showed significant variation in mass and material usage:
 * Option A: 108 kg (structurally inefficient)
 * Option B: 45.6 kg (lighter but functionally limited)
 * Option C: 54.5 kg (balanced performance and functionality)
+
 Qualitative evaluation revealed that Option A suffered from plate distortion under load, 
 while Option B required external fastening mechanisms to secure components. Option C provided firm casing and superior structural behavior.
 
@@ -78,7 +80,7 @@ while Option B required external fastening mechanisms to secure components. Opti
   </div>
 
   <figcaption class="mt-3 text-center text-sm text-gray-500 italic">
-    Design Option A
+    CAD: Option A, an open frame. 108 kg.
   </figcaption>
 </figure>
 <figure class="mt-6 mb-4">
@@ -91,7 +93,7 @@ while Option B required external fastening mechanisms to secure components. Opti
   </div>
 
   <figcaption class="mt-3 text-center text-sm text-gray-500 italic">
-    Design Option B
+    CAD: Option B, a single platform with a vertical support. 45.6 kg.
   </figcaption>
 </figure>
 <figure class="mt-6 mb-4">
@@ -104,12 +106,12 @@ while Option B required external fastening mechanisms to secure components. Opti
   </div>
 
   <figcaption class="mt-3 text-center text-sm text-gray-500 italic">
-    Design Option C
+    CAD: Option C, the selected two-level design. 54.5 kg.
   </figcaption>
 </figure>
 
 ---
-## Structural Evaluation and Finite Element Analysis
+## Results: Stress Analysis
 
 Finite Element Analysis (FEA) was conducted to evaluate stress distribution and structural performance under applied loading conditions.
 
@@ -129,7 +131,7 @@ The Von Mises stress distribution confirmed structural adequacy of the selected 
   </div>
 
   <figcaption class="mt-3 text-center text-sm text-gray-500 italic">
-    Option A Von Mises Stress
+    Simulation: von Mises stress in Option A.
   </figcaption>
 </figure>
 
@@ -143,12 +145,12 @@ The Von Mises stress distribution confirmed structural adequacy of the selected 
   </div>
 
   <figcaption class="mt-3 text-center text-sm text-gray-500 italic">
-    Option C Von Mises Stress
+    Simulation: von Mises stress in Option C, the selected design.
   </figcaption>
 </figure>
 
 ---
-## Preliminary Force Analysis
+## Methods: Member Forces
 Member force analysis was conducted on the critical front frame region of the selected design. Static equilibrium calculations were used to determine internal forces under distributed component loading.
 
 The analysis confirmed that the structural members operated within safe stress limits under expected service loads.
@@ -163,7 +165,7 @@ The analysis confirmed that the structural members operated within safe stress l
   </div>
 
   <figcaption class="mt-3 text-center text-sm text-gray-500 italic">
-    Highlighted Portion of Front View
+    CAD: front frame used for the member force calculation, highlighted in yellow.
   </figcaption>
 </figure>
 
@@ -178,17 +180,15 @@ The analysis confirmed that the structural members operated within safe stress l
   </div>
 
   <figcaption class="mt-3 text-center text-sm text-gray-500 italic">
-    Force Analysis on Members
+    Calculated forces in the front frame members.
   </figcaption>
 </figure>
 
 ---
-## Stability and Transportability Assessment
+## Results: Stability and Handling
 Rotational stability was evaluated by analyzing the position of the center of gravity relative to the wheelbase. The trolley was found to topple only at an incline of approximately 55 degrees, indicating high resistance to overturning.
 
 Additionally, push-force requirements were calculated using rolling friction analysis. Assuming a rolling friction coefficient of 0.015 and total mass of 54.5 kg, the trolley can be transported on an incline of approximately 12 degrees with an applied force of 120 N, which falls within average human capability.
-
-This analysis demonstrates real-world usability validation.
 <figure class="mt-6 mb-4">
   <div class="flex justify-center">
     <img 
@@ -199,7 +199,7 @@ This analysis demonstrates real-world usability validation.
   </div>
 
   <figcaption class="mt-3 text-center text-sm text-gray-500 italic">
-    Rotational Stability in Inclined Surface
+    Tip-over check: center of gravity over the wheels on an incline.
   </figcaption>
 </figure>
 <figure class="mt-6 mb-4">
@@ -212,12 +212,12 @@ This analysis demonstrates real-world usability validation.
   </div>
 
   <figcaption class="mt-3 text-center text-sm text-gray-500 italic">
-    Transporting Trolley Over Incline Plane
+    Push-force check: moving the trolley up an incline.
   </figcaption>
 </figure>
 
 ---
-## Deflection and Structural Integrity
+## Results: Deflection
 Deflection analysis showed negligible deformation under typical service loads. Minor deflection was observed only under exaggerated loading scenarios, confirming structural stiffness and adequacy of truss configuration.
 
 <figure class="mt-6 mb-4">
@@ -230,11 +230,12 @@ Deflection analysis showed negligible deformation under typical service loads. M
   </div>
 
   <figcaption class="mt-3 text-center text-sm text-gray-500 italic">
-    Deflection behavior under applied load conditions.
+    Simulation: frame shape under an exaggerated load.
   </figcaption>
 </figure>
+
 ---
-## Detailed Design and Manufacturing Considerations
+## Final Design
 The final design consists of:
 * Steel rectangular bar frame (45 kg)
 * Aluminum sheet panels (7 kg)
@@ -253,12 +254,10 @@ The design prioritizes welding over bolted joints to improve stress distribution
   </div>
 
   <figcaption class="mt-3 text-center text-sm text-gray-500 italic">
-    Orthographic views of finalized trolley design.
+    CAD: views of the final trolley design.
   </figcaption>
 </figure>
 
 ---
 ## Cost Analysis
 Material and component costs were calculated through a Bill of Quantity. The estimated total manufacturing cost was approximately Rs. 15,840, including fabrication.
-
-This confirms economic feasibility alongside structural adequacy.

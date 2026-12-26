@@ -1,15 +1,28 @@
 ---
-title: Finite Element Heat Conduction
-period: Mar 2022 – Apr 2022
+title: "Finite Element Heat Conduction"
+period: "Mar 2022 – Apr 2022"
 order: 7
-featured: false
-shape: plate
-short: FEM heat solver
-lead: "A MATLAB finite element code, extended to handle heat sources inside the material."
-description: In this project, we enhanced an existing MATLAB code for two-dimensional heat conduction based on the finite element method by adding functionality to incorporate internal heat sources. We also implemented routines to compute both the temperature distribution and the corresponding heat flux throughout the domain. These modifications improved numerical stability and introduced enhanced visualization outputs, making the tool more comprehensive and versatile for advanced thermal analysis applications.
-
+shape: "plate"
+lead: "Extended a MATLAB finite element solver to model heat conduction with internal heat generation."
+categories:
+  - "Thermal-Fluids & CFD"
+facts:
+  - value: "Internal heat sources"
+    label: "capability added to the solver"
+  - value: "Temperature and heat flux"
+    label: "fields computed"
+description: "The starting point was an existing MATLAB finite element code for two-dimensional heat conduction. The goal was to let it handle materials that generate heat inside."
+team: "This was a team project. The points below describe the team’s work."
+description2:
+  - "Added internal heat sources to the two-dimensional conduction solver."
+  - "Wrote routines to compute the temperature distribution and heat flux across the domain."
+  - "Improved the plots used to view the results."
+coverImage: "/images/projects/heat-conduction.webp"
+coverAlt: "Illustration of a square plate divided into finite elements, with a raised center"
+coverCaption: "3D illustration of a heated plate mesh, not a solver result"
 tags:
-  - MATLAB
-  - Finite Element Method
-  - Heat Transfer
+  - "MATLAB"
+  - "Finite Element Method"
+  - "Heat Transfer"
 ---
+

@@ -3,10 +3,10 @@ import '@fontsource-variable/archivo/wdth.css';
 import '@/styles/site.css';
 import { ClientRouter } from 'astro:transitions';
 import site from '@/data/site.json';
-import { places, posts } from '@/lib/content';
+import { posts } from '@/lib/content';
 
-interface Props { title: string; description?: string; image?: string; plain?: boolean; front?: boolean }
-const { title, description = site.description, image = '/og.jpg', plain = false, front = false } = Astro.props;
+interface Props { title: string; description?: string; image?: string }
+const { title, description = site.description, image = '/og.jpg' } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const path = Astro.url.pathname;
 const nav = [
@@ -20,7 +20,7 @@ const person = {
   '@context': 'https://schema.org', '@type': 'Person', name: site.name, jobTitle: site.role, email: `mailto:${site.email}`,
   url: Astro.site?.href, sameAs: [site.linkedin, site.github].filter(Boolean), address: site.location
 };
-const config = { places: await places(), ...site.motion, hues: T.hues };
+const config = { ...site.motion, hues: T.hues };
 ---
 <!doctype html>
 <html lang="en">
@@ -62,7 +62,7 @@ const config = { places: await places(), ...site.motion, hues: T.hues };
     )}
     <ClientRouter />
   </head>
-  <body class:list={{ plain, front }}>
+  <body>
     <a class="skip" href="#main">Skip to content</a>
     <canvas id="tank" aria-hidden="true" transition:persist data-config={JSON.stringify(config)}></canvas>
 
@@ -82,7 +82,7 @@ const config = { places: await places(), ...site.motion, hues: T.hues };
 
     <main id="main"><slot /></main>
 
-    <footer class="foot" data-stop data-view="calm" data-shape="vortex" data-side="0">
+    <footer class="foot">
       <div class="wrap">
         <div>
           <a class="big" href={`mailto:${site.email}`}>{site.email}</a>

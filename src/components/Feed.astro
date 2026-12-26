@@ -1,0 +1,12 @@
+---
+import { pretty } from '@/lib/content';
+const { items, base } = Astro.props;
+---
+<ul class="feed">
+  {items.map(({ slug, data: d }: any) => (
+    <li class:list={{ solo: !d.coverImage }}>
+      {d.coverImage && <a href={`${base}${slug}/`} tabindex="-1" aria-hidden="true"><img class:list={['photo', { logo: /banner|logo/i.test(d.coverImage) }]} src={d.coverImage} alt="" loading="lazy" /></a>}
+      <div><p class="meta">{[pretty(d.date), d.location].filter(Boolean).join(' · ')}</p><h2><a href={`${base}${slug}/`}>{d.title}</a></h2><p>{d.description}</p></div>
+    </li>
+  ))}
+</ul>

@@ -1,46 +1,38 @@
 ---
-title: Lift & Drag Data Acquisition
-period: Jan 2021 – Feb 2021
+title: "Wind Tunnel Lift & Drag Data Acquisition"
+period: "Jan 2021 – Feb 2021"
 order: 5
-featured: false
-shape: airfoil
-short: Wind tunnel DAQ
-lead: "A load cell and data acquisition system that measures lift on an airfoil in real time."
+shape: "airfoil"
+lead: "Built a load-cell and data acquisition system for measuring lift on an airfoil in a wind tunnel, and compared the results with CFD."
+categories:
+  - "Experimental Testing"
+  - "Thermal-Fluids & CFD"
 facts:
   - value: "1,000 Hz"
     label: "sampling rate"
   - value: "0.628"
-    label: "maximum lift coefficient"
+    label: "measured maximum lift coefficient"
   - value: "12°–15°"
     label: "measured stall range"
-description: We designed and built an experimental setup using a load cell, LabVIEW, and NI DAQmx to acquire lift and drag data for a NACA 0012 airfoil. We integrated the control and data acquisition hardware to capture force measurements synchronized with flow conditions. The experimental results were validated through CFD simulations in Ansys, where we compared lift and drag coefficients across a range of angles of attack and identified potential sources of experimental error.
-
+description: "The goal was to measure the lift on a NACA 0012 airfoil in real time in a low-speed wind tunnel, then compare the lift curve and stall angle with CFD."
+team: "This was a team project. The points below describe the team’s work."
 description2:
-  - "Designed and integrated strain-gauge load cell instrumentation with NI SCB-68 and LabVIEW DAQ system, sampling at 1000 Hz and implementing bias correction for real-time lift measurement in wind tunnel testing"
-  - "Performed five-point calibration (R² = 0.9263) to derive force–voltage relationship and ensure reliable lift coefficient computation across −4° to 15° angle of attack"
-  - "Validated experimental results against ANSYS Fluent simulations (k–ε model), achieving comparable stall prediction (12°–15° experimental vs 14° CFD) and identifying noise, mounting, and turbulence intensity as primary error sources"
-  
-coverImage: "/images/uploads/projects/DAQ/DAQ_cover.png"
+  - "Connected a strain-gauge load cell to an NI SCB-68 and LabVIEW system sampling at 1,000 Hz, with bias correction at zero wind speed."
+  - "Calibrated the load cell at five points (R² = 0.9263)."
+  - "Measured lift from −4° to 15° angle of attack."
+  - "Compared the measurements with ANSYS Fluent: stall appeared between 12° and 15° in the tunnel and near 14° in CFD."
+coverImage: "/images/projects/wind-tunnel.webp"
+coverAlt: "Red open-circuit wind tunnel with its test section and control cabinet in a lab"
+coverCaption: "Wind tunnel used for the lift measurements"
 tags:
-  - DAQ
-  - LabVIEW
-  - CFD
----
-## Project Overview
-
-This project focused on the development and validation of a real-time **Data Acquisition (DAQ) system** for measuring aerodynamic lift on a NACA 0012 airfoil inside a low-speed open-circuit wind tunnel.
-
-The primary objective was to integrate strain-gauge-based load measurement with LabVIEW-based signal acquisition, calibrate the system, and compare experimental lift data against Computational Fluid Dynamics (CFD) predictions.
-
-The work involved three major components:
-
-1. Load cell calibration and instrumentation setup  
-2. CFD simulation of NACA 0012 airfoil in ANSYS Fluent  
-3. Experimental lift measurement and validation  
-
+  - "LabVIEW"
+  - "NI DAQ"
+  - "Load Cells"
+  - "ANSYS Fluent"
+  - "MATLAB"
 ---
 
-## Wind Tunnel and Flow Conditions
+## Methods: Wind Tunnel
 
 The experiment was conducted in an open-loop subsonic wind tunnel with:
 
@@ -65,13 +57,13 @@ The airfoil tested was a **NACA 0012 symmetric airfoil** with:
     />
   </div>
   <figcaption class="mt-3 text-center text-sm text-gray-500 italic">
-    Open-circuit wind tunnel used for aerodynamic testing.
+    Open-circuit wind tunnel used for the lift measurements.
   </figcaption>
 </figure>
 
 ---
 
-## Instrumentation and Load Measurement
+## Methods: Load Cell and Calibration
 
 Lift forces were measured using a **strain-gauge load cell** mounted on a cantilever-type support structure. The load cell operated on the Wheatstone bridge principle, converting strain-induced resistance changes into measurable voltage signals.
 
@@ -97,13 +89,13 @@ The regression coefficient (R² = 0.9263) confirmed near-linear load cell behavi
     />
   </div>
   <figcaption class="mt-3 text-center text-sm text-gray-500 italic">
-    Load cell calibration curve and linear regression fit.
+    Measured: load cell calibration points and the fitted line.
   </figcaption>
 </figure>
 
 ---
 
-## Data Acquisition System Architecture
+## Methods: Data Acquisition
 
 The instrumentation chain consisted of:
 
@@ -122,15 +114,15 @@ Bias correction was implemented by recording voltage at zero wind speed and subt
     />
   </div>
   <figcaption class="mt-3 text-center text-sm text-gray-500 italic">
-    NI SCB-68 DAQ system used for signal acquisition and conditioning.
+    Layout of the NI SCB-68 connector block used for signal acquisition.
   </figcaption>
 </figure>
 
 ---
 
-## CFD Simulation – ANSYS Fluent
+## Methods: CFD Comparison
 
-To validate experimental results, CFD simulations were performed for multiple angles of attack.
+To check the measurements, the flow was also simulated at several angles of attack. Lift was measured in the tunnel. Drag was calculated only in CFD.
 
 ### Simulation Setup
 
@@ -145,7 +137,7 @@ To validate experimental results, CFD simulations were performed for multiple an
 
 Lift and drag coefficients were monitored across AOA from −4° to 15°.
 
-Maximum lift coefficient observed in CFD:
+Maximum lift coefficient in CFD:
 
 Cl = 0.691 at AOA ≈ 14°  
 
@@ -160,17 +152,17 @@ Stall was predicted at approximately 14°.
     />
   </div>
   <figcaption class="mt-3 text-center text-sm text-gray-500 italic">
-    CFD lift coefficient variation with angle of attack.
+    Simulation: lift coefficient against angle of attack.
   </figcaption>
 </figure>
 
 ---
 
-## Experimental Results
+## Results
 
-Lift coefficient increased linearly with angle of attack until stall, consistent with thin airfoil theory.
+The measured lift coefficient increased linearly with angle of attack until stall, consistent with thin airfoil theory.
 
-Maximum experimental lift coefficient:
+Maximum measured lift coefficient:
 
 Cl ≈ 0.628 at AOA ≈ 12°  
 
@@ -193,22 +185,6 @@ Minor deviation between CFD and experimental results was attributed to:
     />
   </div>
   <figcaption class="mt-3 text-center text-sm text-gray-500 italic">
-    Experimental lift coefficient variation with angle of attack.
+    Measured: lift coefficient against angle of attack.
   </figcaption>
 </figure>
-
----
-
-## Technical Contributions
-
-This project demonstrates:
-
-- Integration of strain-gauge instrumentation with NI DAQ systems  
-- LabVIEW-based real-time data acquisition  
-- Load cell calibration and regression analysis  
-- CFD simulation of low Reynolds number airfoil flow  
-- Experimental validation of aerodynamic coefficients  
-- Signal processing and noise handling  
-- MATLAB-based post-processing and visualization  
-
-The project validated the capability of the developed DAQ system to produce experimentally consistent aerodynamic data while identifying real-world limitations in measurement fidelity.

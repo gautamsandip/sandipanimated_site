@@ -1,24 +1,31 @@
 ---
 import Base from '@/layouts/Base.astro';
-import Path from '@/components/Path.astro';
 import site from '@/data/site.json';
-import { experience, education, span } from '@/lib/content';
-const jobs = await Promise.all((await experience()).map(async (e) => ({ e, C: (await e.render()).Content }))), edu = await education();
+import { experience, education, span, pretty } from '@/lib/content';
+const intro = 'My work spans experimental fluid mechanics at the University of New Hampshire and thermal-vacuum chamber design at Antarikchya Pratisthan Nepal.';
+const jobs = await experience(), degrees = await education();
 ---
-<Base title={`Experience and education, ${site.name}`} description="Research, internships, degrees and conference talks, placed on a map.">
-  <div data-deep style="padding-top:40px"><Path heading="h1" /></div>
-  <section class="sheet"><div class="wrap">
-    <div class="jobs">
-      {jobs.map(({ e, C }) => (
-        <article><aside><p>{span(e.data.start, e.data.end)}</p><p>{e.data.location}</p></aside>
-          <div><h2>{e.data.title}</h2><p>{e.data.company}</p><div class="prose">{e.data.summary && <p class="intro">{e.data.summary}</p>}<C /></div><ul class="tags" style="margin-top:22px">{e.data.tags.map((t) => <li>{t}</li>)}</ul></div>
-        </article>
+<Base title={`Experience & Education | ${site.name}`} description={intro}>
+  <div class="wrap page">
+    <header class="heading"><h1>Experience &amp; Education</h1><p>{intro}</p></header>
+    <h2 class="group">Experience</h2>
+    <ul class="roles">
+      {jobs.map(({ slug, data: d }) => (
+        <li>
+          <div><h3><a href={`/experience/${slug}/`}>{d.title}</a></h3><p>{d.company}</p><p class="place">{span(d.start, d.end)}<br />{d.location}</p></div>
+          <div><p>{d.summary}</p><p class="links"><a href={`/experience/${slug}/`} aria-label={`Read about this role: ${d.title}, ${d.company}`}>Read about this role</a>{d.project && <a href={`/projects/${d.project}/`}>View the chamber case study</a>}</p></div>
+        </li>
       ))}
-      {edu.map((e, i) => (
-        <article id={i === 0 ? 'education' : undefined}><aside><p>{span(e.data.start, e.data.end)}</p><p>{e.data.location}</p></aside>
-          <div><h2>{e.data.degree}</h2><p>{e.data.school}</p>{e.data.courses.length > 0 && <p style="margin-top:14px">Courses: {e.data.courses.join(', ')}</p>}</div>
-        </article>
+    </ul>
+    <h2 class="group" id="education">Education</h2>
+    <ul class="roles">
+      {degrees.map(({ data: d }) => (
+        <li>
+          <div><h3>{d.degree}</h3><p>{d.school}</p><p class="place">{pretty(d.end ?? d.start)}<br />{d.location}</p></div>
+          <div>{d.note && <p>{d.note}</p>}{d.courses.length > 0 && <p>Coursework: {d.courses.join(', ')}</p>}</div>
+        </li>
       ))}
-    </div>
-  </div></section>
+    </ul>
+    <p class="after"><a href="/news/">Talks &amp; Research Updates</a></p>
+  </div>
 </Base>

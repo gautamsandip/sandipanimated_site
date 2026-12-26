@@ -1,10 +1,12 @@
 // The site studio. It edits the Markdown and JSON files in your GitHub
-// repository from the browser. There is no server: your access token goes only
-// to api.github.com. Edits collect as changes, and "Publish" makes one commit.
+// repository from the browser. netlify/edge-functions/admin.js handles sign-in
+// and passes requests on to GitHub, so this page never sees an access token.
+// Edits collect as changes, and "Publish" makes one commit.
 import YAML from 'yaml';
 import { marked } from 'marked';
 import { Engine } from '@/engine/index.js';
 import { SHAPES } from '@/engine/shapes.js';
+import { CATEGORIES } from '@/lib/categories';
 
 const snap = JSON.parse(document.getElementById('snap').textContent);
 const $ = (s, e = document) => e.querySelector(s), SITE = 'src/data/site.json';
@@ -42,25 +44,28 @@ function build(data, body) { const d = {}; for (const [k, v] of Object.entries(d
 const b64 = (s) => { const b = new TextEncoder().encode(s); let o = ''; for (let i = 0; i < b.length; i += 8192) o += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(o); };
 const unb64 = (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), (c) => c.charCodeAt(0)));
 async function api(path, o = {}) {
-  const r = await fetch(`https://api.github.com/repos/${S.gh.repo}${path}`, { ...o, body: o.body && JSON.stringify(o.body), headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${S.gh.token}`, 'X-GitHub-Api-Version': '2022-11-28' }, cache: 'no-store' });
-  if (!r.ok) { const j = await r.json().catch(() => ({})); const why = { 401: 'GitHub did not accept the token. It may have expired.', 403: 'The token is not allowed to do this. It needs read and write access to Contents.', 404: 'GitHub cannot find this. Check the repository name, and that the token covers it.' }[r.status]; const e = new Error(why || j.message || `GitHub answered with error ${r.status}.`); e.status = r.status; throw e; }
+  const r = await fetch(`/auth/api${path}`, { ...o, body: o.body && JSON.stringify(o.body), headers: { 'X-Studio': '1' }, cache: 'no-store' });
+  if (!r.ok) { const j = await r.json().catch(() => ({})); const why = { 401: 'Your sign-in has expired.', 403: 'GitHub did not allow this. Check that your GitHub app is installed on this repository, with Contents set to “Read and write”.', 404: 'GitHub cannot find this. Check that your GitHub app is installed on this repository.' }[r.status]; const e = new Error(why || j.message || `GitHub answered with error ${r.status}.`); e.status = r.status; throw e; }
   return r.status === 204 ? null : r.json();
 }
+const fail = (e) => (e.status === 401 ? expired() : toast(e.message, true));
 async function pull() {
   const ref = await api(`/git/ref/heads/${encodeURIComponent(S.gh.branch)}`), commit = await api(`/git/commits/${ref.object.sha}`), tree = await api(`/git/trees/${commit.tree.sha}?recursive=1`);
   const want = tree.tree.filter((t) => t.type === 'blob' && (t.path === SITE || (t.path.startsWith('src/content/') && /\.mdx?$/.test(t.path))));
-  if (!want.some((t) => t.path === SITE)) throw new Error('This branch does not have the new site yet. Upload the redesigned files first, then connect.');
+  if (!want.some((t) => t.path === SITE)) throw new Error('This branch does not have the new site yet. Upload the redesigned files first.');
   const text = {}; for (let i = 0; i < want.length; i += 6) await Promise.all(want.slice(i, i + 6).map(async (t) => { text[t.path] = unb64((await api(`/git/blobs/${t.sha}`)).content); }));
   S.head = ref.object.sha; S.tree = commit.tree.sha; S.text = text;
   S.media = [...tree.tree.filter((t) => t.path.startsWith('public/') && /\.(png|jpe?g|webp|gif|svg|mp4|webm|pdf)$/i.test(t.path)).map((t) => ({ path: t.path, size: t.size })), ...S.media.filter((m) => m.fresh)];
 }
-async function signIn(repo, branch, token, keep) {
-  const old = S.gh; S.gh = { repo: repo.trim().replace(/^https:\/\/github\.com\//, '').replace(/(\.git)?\/?$/, ''), branch: branch.trim() || 'main', token: token.trim() };
-  try { const r = await api(''); if (r.permissions && !r.permissions.push) throw new Error('This token can read the repository but not change it.'); await pull(); }
-  catch (e) { S.gh = old; throw e; }
-  store('studio-gh', JSON.stringify(S.gh), keep ? localStorage : sessionStorage);
+async function signOut() {
+  if (Object.keys(S.changes).length) return ask('Sign out?', 'You have changes that are not published. Text edits stay in this browser, but uploaded files will be lost.', 'Sign out', leave);
+  leave();
 }
-function signOut() { S.gh = null; store('studio-gh', null); store('studio-gh', null, sessionStorage); S.text = { ...snap.text }; S.media = [...snap.media]; go('overview'); toast('Disconnected. The token was removed from this browser.'); }
+async function leave() {
+  try { const r = await fetch('/auth/logout', { method: 'POST', headers: { 'X-Studio': '1' } }); if (!r.ok) throw 0; } catch { return toast('Could not sign out. Check your connection and try again.', true); }
+  leaving = true; location.href = '/';
+}
+let leaving = false;
 async function publish(message) {
   const ref = await api(`/git/ref/heads/${encodeURIComponent(S.gh.branch)}`); let base = S.tree, head = S.head;
   if (ref.object.sha !== head) { // Someone, or another device, published in the meantime
@@ -78,14 +83,14 @@ async function publish(message) {
 // ------------------------------------------------------------ content types
 const F = {
   title: { k: 'title', label: 'Title', need: true }, tags: { k: 'tags', label: 'Tags', type: 'tags', hint: 'Separate with commas' }, draft: { k: 'draft', label: 'Draft (hidden from the site)', type: 'check' },
-  cover: { k: 'coverImage', label: 'Cover image', type: 'image' }, alt: { k: 'coverAlt', label: 'What the cover image shows', hint: 'Read aloud by screen readers' }, location: { k: 'location', label: 'Place' }, lat: { k: 'lat', label: 'Latitude', type: 'num' }, lon: { k: 'lon', label: 'Longitude', type: 'num' }
+  cover: { k: 'coverImage', label: 'Cover image', type: 'image' }, alt: { k: 'coverAlt', label: 'What the cover image shows', hint: 'Read aloud by screen readers' }, caption: { k: 'coverCaption', label: 'Cover image caption' }, location: { k: 'location', label: 'Place' }, lat: { k: 'lat', label: 'Latitude', type: 'num' }, lon: { k: 'lon', label: 'Longitude', type: 'num' }
 };
 const TYPES = {
-  projects: { one: 'project', name: 'Projects', dir: 'src/content/projects/', url: '/projects/', title: (d) => d.title, sub: (d) => d.period, sort: (a, b) => (a.data.order ?? 99) - (b.data.order ?? 99), reorder: true, shape: true, fields: [F.title, { k: 'short', label: 'Short name', hint: 'Used in lists and the quick index' }, { k: 'lead', label: 'One-sentence summary', type: 'area' }, { k: 'period', label: 'When', hint: 'For example: Jun 2022 – Mar 2023' }, { k: 'facts', label: 'Key figures', type: 'pairs', hint: 'Up to three work best' }, { k: 'description', label: 'Full description', type: 'area' }, { k: 'description2', label: 'Key outcomes', type: 'lines' }, F.tags, F.cover, { k: 'featured', label: 'Show on the home page', type: 'check' }, { k: 'homeTitle', label: 'Home page title', hint: 'Leave the home page fields empty to use the details above' }, { k: 'homeText', label: 'Home page description', type: 'area' }, { k: 'homeLink', label: 'Home page link text' }, { k: 'homeImage', label: 'Home page image', type: 'image' }, { k: 'homeAlt', label: 'What the home page image shows' }, { k: 'homeCaption', label: 'Home page image caption' }, F.draft], fresh: () => ({ title: 'New project', shape: 'vortex', order: paths('src/content/projects/').length + 1, draft: true }) },
-  experience: { one: 'role', name: 'Experience', dir: 'src/content/experience/', url: '/experience/', title: (d) => d.title, sub: (d) => d.company, sort: (a, b) => String(b.data.start).localeCompare(String(a.data.start)), fields: [F.title, { k: 'company', label: 'Organization', need: true }, { k: 'start', label: 'Start', hint: 'Year and month, like 2024-08' }, { k: 'end', label: 'End', hint: '2026-08, or Present' }, F.location, F.lat, F.lon, { k: 'summary', label: 'Summary', type: 'area' }, F.tags, F.draft], fresh: () => ({ title: 'New role', company: 'Organization', start: today().slice(0, 7), end: 'Present', draft: true }) },
-  education: { one: 'degree', name: 'Education', dir: 'src/content/education/', title: (d) => d.degree, sub: (d) => d.school, sort: () => 0, fields: [{ k: 'degree', label: 'Degree', need: true }, { k: 'school', label: 'School', need: true }, { k: 'start', label: 'Start', need: true, hint: 'For example: Aug 2024' }, { k: 'end', label: 'End' }, F.location, F.lat, F.lon, { k: 'courses', label: 'Courses', type: 'tags', hint: 'Separate with commas' }, F.draft], fresh: () => ({ degree: 'New degree', school: 'School', start: 'Aug 2026', draft: true }) },
-  news: { one: 'news item', name: 'News', dir: 'src/content/news/', url: '/news/', title: (d) => d.title, sub: (d) => `${d.date || ''} ${d.location || ''}`, sort: (a, b) => String(b.data.date).localeCompare(String(a.data.date)), fields: [F.title, { k: 'date', label: 'Date', type: 'date', need: true }, F.location, F.lat, F.lon, { k: 'description', label: 'Summary', type: 'area' }, F.cover, F.alt, F.tags, F.draft], fresh: () => ({ title: 'New update', date: today(), draft: true }) },
-  blog: { one: 'post', name: 'Blog', dir: 'src/content/blog/', url: '/blog/', title: (d) => d.title, sub: (d) => d.date, sort: (a, b) => String(b.data.date).localeCompare(String(a.data.date)), fields: [F.title, { k: 'date', label: 'Date', type: 'date', need: true }, { k: 'description', label: 'Summary', type: 'area' }, F.cover, F.alt, F.tags, F.draft], fresh: () => ({ title: 'New post', date: today(), draft: true }) }
+  projects: { one: 'project', name: 'Projects', dir: 'src/content/projects/', url: '/projects/', title: (d) => d.title, sub: (d) => d.period, sort: (a, b) => (a.data.order ?? 99) - (b.data.order ?? 99), reorder: true, shape: true, fields: [F.title, { k: 'short', label: 'Short name', hint: 'Used in this editor' }, { k: 'lead', label: 'One-sentence summary', type: 'area', hint: 'Also shown on the project card' }, { k: 'period', label: 'When', hint: 'For example: Jun 2022 – Mar 2023' }, { k: 'facts', label: 'Key figures', type: 'pairs', hint: 'Up to three work best' }, { k: 'description', label: 'Objective', type: 'area' }, { k: 'team', label: 'Team note', type: 'area', hint: 'For team projects: who did the work listed next. Leave empty for your own work' }, { k: 'description2', label: 'Contribution', type: 'lines' }, { k: 'categories', label: 'Categories', type: 'tags', hint: 'Only these work: Experimental Testing, Mechanical Design, Thermal-Fluids & CFD' }, F.tags, F.cover, F.alt, F.caption, { k: 'featured', label: 'Show on the home page', type: 'check' }, F.draft], fresh: () => ({ title: 'New project', shape: 'vortex', order: paths('src/content/projects/').length + 1, draft: true }) },
+  experience: { one: 'role', name: 'Experience', dir: 'src/content/experience/', url: '/experience/', title: (d) => d.title, sub: (d) => d.company, sort: (a, b) => String(b.data.start).localeCompare(String(a.data.start)), fields: [F.title, { k: 'company', label: 'Organization', need: true }, { k: 'start', label: 'Start', hint: 'Year and month, like 2024-08' }, { k: 'end', label: 'End', hint: '2026-08, or Present' }, F.location, F.lat, F.lon, { k: 'summary', label: 'Summary', type: 'area' }, { k: 'brief', label: 'Points for the one-page version', type: 'lines', hint: 'Leave empty to use the full write-up' }, { k: 'project', label: 'Related project', hint: 'The last part of its address, like thermal-vacuum-chamber-design' }, F.cover, F.alt, F.caption, F.tags, F.draft], fresh: () => ({ title: 'New role', company: 'Organization', start: today().slice(0, 7), end: 'Present', draft: true }) },
+  education: { one: 'degree', name: 'Education', dir: 'src/content/education/', title: (d) => d.degree, sub: (d) => d.school, sort: () => 0, fields: [{ k: 'degree', label: 'Degree', need: true }, { k: 'school', label: 'School', need: true }, { k: 'start', label: 'Start', need: true, hint: 'For example: Aug 2024' }, { k: 'end', label: 'End' }, F.location, F.lat, F.lon, { k: 'note', label: 'Note', hint: 'For example, the thesis title' }, { k: 'courses', label: 'Courses', type: 'tags', hint: 'Separate with commas' }, F.draft], fresh: () => ({ degree: 'New degree', school: 'School', start: 'Aug 2026', draft: true }) },
+  news: { one: 'news item', name: 'News', dir: 'src/content/news/', url: '/news/', title: (d) => d.title, sub: (d) => `${d.date || ''} ${d.location || ''}`, sort: (a, b) => String(b.data.date).localeCompare(String(a.data.date)), fields: [F.title, { k: 'date', label: 'Date', type: 'date', need: true }, F.location, F.lat, F.lon, { k: 'description', label: 'Summary', type: 'area', hint: 'One sentence' }, F.cover, F.alt, F.caption, F.tags, F.draft], fresh: () => ({ title: 'New update', date: today(), draft: true }) },
+  blog: { one: 'post', name: 'Blog', dir: 'src/content/blog/', url: '/blog/', title: (d) => d.title, sub: (d) => d.date, sort: (a, b) => String(b.data.date).localeCompare(String(a.data.date)), fields: [F.title, { k: 'date', label: 'Date', type: 'date', need: true }, { k: 'description', label: 'Summary', type: 'area', hint: 'One sentence' }, F.cover, F.alt, F.caption, F.tags, F.draft], fresh: () => ({ title: 'New post', date: today(), draft: true }) }
 };
 const entries = (t) => paths(TYPES[t].dir).map((p) => ({ p, ...parse(read(p)) })).sort(TYPES[t].sort);
 
@@ -96,6 +101,7 @@ function checks() {
     const n = TYPES[t].title(e.data) || e.p.split('/').pop(), add = (m, bad) => out.push({ t, p: e.p, m: `${n}: ${m}`, bad });
     if (e.error) add('the settings at the top of the file cannot be read', true);
     for (const f of TYPES[t].fields) if (f.need && !e.data[f.k]) add(`${f.label.toLowerCase()} is missing`, true);
+    if (t === 'projects') for (const c of e.data.categories || []) if (!CATEGORIES.includes(c)) add(`“${c}” is not one of the project categories`, true);
     if (t === 'news' && e.data.date && isNaN(new Date(e.data.date))) add('the date is not a real date', true);
     const used = [...e.body.replace(/<!--[\s\S]*?-->/g, '').matchAll(/(?:src="|\]\()(\/[^")\s]+)/g)].map((m) => m[1]); if (e.data.coverImage) used.push(e.data.coverImage);
     for (const u of new Set(used)) if (/\.(png|jpe?g|webp|gif|svg|mp4)$/i.test(u) && !have.has(u)) add(`file not found: ${u.split('/').pop()}`, true);
@@ -115,17 +121,14 @@ function go(view, arg = null) { engine?.destroy(); engine = null; S.view = view;
 function side() {
   const n = Object.keys(S.changes).length, item = (id, label, c) => h('button', { type: 'button', 'aria-current': S.view === id || (S.view === 'edit' && S.arg?.t === id) ? 'page' : null, onclick: () => go(id) }, label, c != null && h('span', {}, String(c)));
   $('#side').replaceChildren(h('b', {}, 'Site studio'), item('overview', 'Overview'), ...Object.entries(TYPES).map(([k, t]) => item(k, t.name, paths(t.dir).length)), item('media', 'Media'), item('settings', 'Site details'), item('look', 'Look and motion'), item('history', 'History'), item('backup', 'Backup'),
-    h('div', { className: 'end' }, h('button', { type: 'button', className: 'go', disabled: !n, onclick: review }, n ? `Review and publish (${n})` : 'No changes to publish'), h('p', {}, S.gh ? `Connected to ${S.gh.repo}` : 'Trying it out. Nothing is saved to the site.'), h('a', { href: '../' }, 'View site')));
+    h('div', { className: 'end' }, h('button', { type: 'button', className: 'go', disabled: !n, onclick: review }, n ? `Review and publish (${n})` : 'No changes to publish'), h('p', {}, S.gh ? `Signed in as ${S.gh.login}` : 'Trying it out. Nothing is saved to the site.'), h('a', { href: '../' }, 'View site')));
 }
 const head = (title, text, ...acts) => h('div', { className: 'head' }, h('div', {}, h('h1', {}, title), text && h('p', {}, text)), h('div', { className: 'row' }, acts));
-const tryBar = () => !S.gh && h('div', { className: 'try' }, h('span', {}, 'You can try everything here. To publish changes, connect your GitHub repository.'), btn('Connect GitHub', connect, 'main'));
+const signInLink = (label, o = {}) => h('a', { className: 'b main', href: '/auth/login', ...o }, label);
+const tryBar = () => !S.gh && h('div', { className: 'try' }, h('span', {}, S.local ? 'You are trying the studio on your computer. Publishing works on the live site, after you sign in.' : 'The studio could not load your repository, so you cannot publish right now.'), !S.local && signInLink('Sign in again'));
+// Signing in happens in a new tab, so nothing unpublished on this page is lost.
+function expired() { dialog([h('h2', {}, 'Please sign in again'), h('p', {}, 'Your sign-in has expired. Your changes are still here. Sign in in the new tab, then come back to this one and carry on.'), h('div', { className: 'row' }, signInLink('Sign in with GitHub', { target: '_blank', rel: 'noopener', onclick: closeDialog }), btn('Not now', closeDialog))]); }
 
-function connect() {
-  const repo = h('input', { id: 'repo', value: snap.repo }), branch = h('input', { id: 'branch', value: 'main' }), token = h('input', { id: 'token', type: 'password', autocomplete: 'off', placeholder: 'github_pat_…' }), keep = h('input', { type: 'checkbox', id: 'keep' }), err = h('p', { style: 'color:#b3230a', role: 'alert' });
-  dialog(h('form', { className: 'form', onsubmit: async (e) => { e.preventDefault(); const b = $('button[type=submit]', e.target); b.disabled = true; b.textContent = 'Connecting…'; err.textContent = ''; try { await signIn(repo.value, branch.value, token.value, keep.checked); closeDialog(); go('overview'); toast('Connected. You are now editing the live repository.'); } catch (x) { err.textContent = x.message; b.disabled = false; b.textContent = 'Connect'; } } },
-    h('h2', {}, 'Connect GitHub'), h('div', {}, h('p', {}, 'Create a fine-grained access token that works on this one repository:'), h('ol', {}, h('li', {}, 'Open ', h('a', { href: 'https://github.com/settings/personal-access-tokens/new', target: '_blank', rel: 'noopener' }, 'GitHub’s new token page'), '.'), h('li', {}, 'Under Repository access, choose “Only select repositories” and pick this one.'), h('li', {}, 'Under Permissions, set Contents to “Read and write”.')), h('p', { className: 'note' }, 'The token is sent only to GitHub. It is forgotten when you close this tab, unless you tick the box below.')),
-    h('div', { className: 'two' }, h('label', { className: 'f' }, 'Repository', repo), h('label', { className: 'f' }, 'Branch', branch)), h('label', { className: 'f' }, 'Access token', token), h('label', { className: 'c' }, keep, 'Remember on this device'), err, h('div', { className: 'row', style: 'margin:0' }, h('button', { type: 'submit', className: 'b main' }, 'Connect'), btn('Cancel', closeDialog))));
-}
 function diff(a = '', b = '') {
   const A = (a || '').split('\n'), B = (b || '').split('\n'); let s = 0, e = 0; while (s < A.length && s < B.length && A[s] === B[s]) s++; while (e < A.length - s && e < B.length - s && A[A.length - 1 - e] === B[B.length - 1 - e]) e++;
   return h('div', { className: 'diff' }, s > 0 && `${A[s - 1]}\n`, A.slice(s, A.length - e).map((l) => h('del', {}, '- ' + l)), B.slice(s, B.length - e).map((l) => h('ins', {}, '+ ' + l)));
@@ -134,7 +137,7 @@ function review() {
   const list = Object.entries(S.changes), bad = checks().filter((c) => c.bad), msg = h('input', { id: 'msg', value: list.length === 1 ? `${list[0][1].gone ? 'Delete' : 'Update'} ${list[0][0].split('/').pop()}` : `Update ${list.length} files` });
   dialog([h('h2', {}, 'Review changes'), bad.length > 0 && h('div', { style: 'background:#fff1ed;padding:12px 16px;margin-bottom:14px' }, h('h3', {}, 'Fix these first'), h('ul', {}, bad.map((c) => h('li', {}, c.m)))),
     ...list.map(([p, c]) => h('details', { style: 'border-top:1px solid var(--line);padding:10px 0' }, h('summary', {}, h('strong', {}, p.split('/').pop()), c.gone ? ' deleted' : c.b64 ? ' uploaded' : S.text[p] == null ? ' new' : ' edited', ' ', btn('Discard', (e) => { e.preventDefault(); delete S.changes[p]; S.media = S.media.filter((m) => m.path !== p || !m.fresh); changed(); go(S.view === 'edit' ? S.arg.t : S.view); Object.keys(S.changes).length ? review() : closeDialog(); }, 's')), !c.b64 && diff(S.text[p], c.text))),
-    h('label', { className: 'f', style: 'margin-top:14px' }, 'Describe the change', msg), h('div', { className: 'row' }, S.gh ? btn('Publish', async (e) => { e.target.disabled = true; e.target.textContent = 'Publishing…'; try { await publish(msg.value || 'Update site'); closeDialog(); go(S.view === 'edit' ? S.arg.t : S.view); toast('Published. Netlify usually needs a minute or two to rebuild the site.'); } catch (x) { closeDialog(); toast(x.message, true); } }, 'main') : btn('Connect GitHub to publish', connect, 'main'), btn('Keep editing', closeDialog))], true);
+    h('label', { className: 'f', style: 'margin-top:14px' }, 'Describe the change', msg), h('div', { className: 'row' }, S.gh ? btn('Publish', async (e) => { e.target.disabled = true; e.target.textContent = 'Publishing…'; try { await publish(msg.value || 'Update site'); closeDialog(); go(S.view === 'edit' ? S.arg.t : S.view); toast('Published. Netlify usually needs a minute or two to rebuild the site.'); } catch (x) { closeDialog(); fail(x); } }, 'main') : h('span', { className: 'note' }, S.local ? 'Publishing works on the live site.' : 'Sign in again to publish.'), btn('Keep editing', closeDialog))], true);
 }
 
 // ------------------------------------------------------------------- views
@@ -146,7 +149,7 @@ const VIEWS = {
       h('div', { className: 'nums' }, Object.entries(TYPES).map(([k, t]) => h('button', { type: 'button', onclick: () => go(k) }, h('b', {}, String(entries(k).length)), t.name))),
       h('div', { className: 'row', style: 'margin-top:16px' }, ['projects', 'news', 'blog', 'experience'].map((k) => btn(`Add a ${TYPES[k].one}`, () => create(k)))),
       h('h2', {}, c.length ? `Worth fixing (${c.length})` : 'Worth fixing'), h('ul', { className: 'checks' }, c.length ? c.map((q) => h('li', {}, h('span', {}, q.m), btn('Open', () => (q.p ? go('edit', { t: q.t, p: q.p }) : go('media')), 's'))) : h('li', {}, 'Nothing to fix.')),
-      S.gh && [h('h2', {}, 'Recently published'), recent, btn('Disconnect GitHub', signOut, 's', { style: 'margin-top:20px' })]].filter(Boolean).flat();
+      S.gh && [h('h2', {}, 'Recently published'), recent, btn('Sign out', signOut, 's', { style: 'margin-top:20px' })]].filter(Boolean).flat();
   },
   ...Object.fromEntries(Object.keys(TYPES).map((t) => [t, () => listView(t)])),
   edit: editor, media: mediaView, settings, look, history, backup
@@ -201,7 +204,7 @@ function editor({ t, p }) {
   const T = TYPES[t], e = parse(read(p)); if (read(p) == null) return VIEWS[t]();
   if (e.error) { const raw = h('textarea', { rows: 26, value: read(p), id: 'raw' }); return [head('Fix this file', e.error, btn('Save', () => { write(p, raw.value); go('edit', { t, p }); }, 'main')), raw]; }
   const d = e.data, md = h('textarea', { id: 'md', value: e.body.trim(), spellcheck: true }), frame = h('iframe', { title: 'Preview', sandbox: '' }), state = h('p', {}); let timer;
-  const show = () => { const html = marked.parse(`${d.description2?.length ? '**Key outcomes**\n\n' + d.description2.map((x) => '- ' + x).join('\n') + '\n\n' : ''}${md.value}`).replace(/src="(\/[^"]+)"/g, (_, u) => `src="${src(u)}"`); frame.srcdoc = `<style>body{font:16px/1.6 Arial,sans-serif;color:#16181c;margin:22px}img,video{max-width:100%;height:auto}h1,h2,h3{line-height:1.15;letter-spacing:-.02em}figcaption{color:#555b86;font-size:14px;margin-top:6px}figure{margin:24px 0}hr{display:none}a{color:#16181c}</style><h1>${(T.title(d) || '').replace(/</g, '&lt;')}</h1><p>${(d.lead || d.description || d.summary || '').replace(/</g, '&lt;')}</p>${html}`; };
+  const show = () => { const html = marked.parse(`${d.description2?.length ? '**Contribution**\n\n' + d.description2.map((x) => '- ' + x).join('\n') + '\n\n' : ''}${md.value}`).replace(/src="(\/[^"]+)"/g, (_, u) => `src="${src(u)}"`); frame.srcdoc = `<style>body{font:16px/1.6 Arial,sans-serif;color:#16181c;margin:22px}img,video{max-width:100%;height:auto}h1,h2,h3{line-height:1.15;letter-spacing:-.02em}figcaption{color:#555b86;font-size:14px;margin-top:6px}figure{margin:24px 0}hr{display:none}a{color:#16181c}</style><h1>${(T.title(d) || '').replace(/</g, '&lt;')}</h1><p>${(d.lead || d.description || d.summary || '').replace(/</g, '&lt;')}</p>${html}`; };
   const save = () => { write(p, build(d, md.value)); state.textContent = 'Kept in this browser. Publish when you are ready.'; clearTimeout(timer); timer = setTimeout(show, 350); };
   const wrapSel = (a, b = '', ph = '') => { const s = md.selectionStart, x = md.selectionEnd, sel = md.value.slice(s, x) || ph; md.setRangeText(a + sel + b, s, x, 'end'); md.focus(); save(); };
   md.addEventListener('input', save); md.addEventListener('paste', async (v) => { const f = [...v.clipboardData.files].find((q) => q.type.startsWith('image/')); if (f) { v.preventDefault(); const u = await upload(f, `public/images/uploads/${t}/${p.split('/').pop().replace(/\.mdx?$/, '')}`); wrapSel(`\n![Describe this image](${u})\n`); } });
@@ -241,7 +244,7 @@ function settings() {
   const pdf = h('input', { type: 'file', accept: 'application/pdf', id: 'cv', onchange: async (e) => { const f = e.target.files[0]; if (!f) return; const data = await new Promise((r) => { const q = new FileReader(); q.onload = () => r(q.result.split(',')[1]); q.readAsDataURL(f); }); S.changes['public' + s.resume] = { b64: data, type: f.type }; changed(); toast('The new resume is ready to publish.'); } });
   const projects = entries('projects').map((e) => [e.p.split('/').pop().replace(/\.mdx?$/, ''), e.data.short || e.data.title]), pickOne = (label, v, opts, on) => h('label', { className: 'f' }, label, h('select', { onchange: (e) => on(e.target.value) }, opts.map(([a, b]) => h('option', { value: a, selected: a === v }, b))));
   return [head('Site details', 'Your name, introduction, links and home page sections.'), tryBar(), h('div', { className: 'form', style: 'gap:34px;max-width:760px' },
-    set('About you', s, [{ k: 'name', label: 'Name' }, { k: 'role', label: 'Role' }, { k: 'focus', label: 'Focus', hint: 'Shown after the role' }, { k: 'intro', label: 'Introduction', type: 'area' }, { k: 'seeking', label: 'What you are looking for', type: 'area', hint: 'Used on the one-page version' }, { k: 'contact', label: 'Contact section text', type: 'area' }, { k: 'description', label: 'Description for search engines', type: 'area' }, { k: 'location', label: 'Location' }]),
+    set('About you', s, [{ k: 'name', label: 'Name' }, { k: 'role', label: 'Role' }, { k: 'focus', label: 'Focus', hint: 'Shown after the role' }, { k: 'intro', label: 'Introduction', type: 'area' }, { k: 'brief', label: 'Introduction on the one-page version', type: 'area' }, { k: 'contact', label: 'Contact section text', type: 'area' }, { k: 'description', label: 'Description for search engines', type: 'area' }, { k: 'location', label: 'Location' }]),
     h('fieldset', {}, h('legend', {}, 'Resume'), h('label', { className: 'f' }, 'Replace the PDF', pdf, h('small', {}, 'The link on the site stays the same.'))),
     set('Links', s, [{ k: 'email', label: 'Email' }, { k: 'linkedin', label: 'LinkedIn' }, { k: 'github', label: 'GitHub' }, { k: 'analytics', label: 'Google Analytics ID', hint: 'Leave empty to turn analytics off' }]),
     set('Credential', s.credential, [{ k: 'label', label: 'Text' }, { k: 'url', label: 'Link' }]),
@@ -265,10 +268,10 @@ const snapTheme = () => JSON.parse(snap.text[SITE]).theme;
 async function revert(sha) {
   try { const c = await api(`/commits/${sha}`), parent = c.parents[0]?.sha; if (!parent) return toast('This is the first commit, so there is nothing before it.', true); let n = 0, skip = 0;
     for (const f of c.files) { if (!/^src\/(content|data)\//.test(f.filename) || !/\.(mdx?|json)$/.test(f.filename)) { skip++; continue; } if (f.status === 'added') { remove(f.filename); n++; continue; } const old = f.previous_filename || f.filename, r = await api(`/contents/${old.split('/').map(encodeURIComponent).join('/')}?ref=${parent}`); if (f.previous_filename) remove(f.filename); write(old, unb64(r.content)); n++; }
-    toast(n ? `${n} file${n > 1 ? 's' : ''} put back as before${skip ? `. ${skip} other file${skip > 1 ? 's were' : ' was'} left alone` : ''}. Review and publish to finish.` : 'This change has no content files to undo.', !n); } catch (e) { toast(e.message, true); }
+    toast(n ? `${n} file${n > 1 ? 's' : ''} put back as before${skip ? `. ${skip} other file${skip > 1 ? 's were' : ' was'} left alone` : ''}. Review and publish to finish.` : 'This change has no content files to undo.', !n); } catch (e) { fail(e); }
 }
 function history() {
-  const ul = h('ul', { className: 'checks' }, h('li', {}, S.gh ? 'Loading…' : 'Connect GitHub to see everything you have published.')); if (S.gh) api(`/commits?sha=${encodeURIComponent(S.gh.branch)}&per_page=40`).then((l) => ul.replaceChildren(...l.map(commitRow))).catch((e) => ul.replaceChildren(h('li', {}, e.message)));
+  const ul = h('ul', { className: 'checks' }, h('li', {}, S.gh ? 'Loading…' : 'Everything you have published appears here on the live site.')); if (S.gh) api(`/commits?sha=${encodeURIComponent(S.gh.branch)}&per_page=40`).then((l) => ul.replaceChildren(...l.map(commitRow))).catch((e) => ul.replaceChildren(h('li', {}, e.message)));
   return [head('History', 'Undoing a change puts the old text back for you to review. Nothing goes live until you publish.'), tryBar(), ul].filter(Boolean);
 }
 function backup() {
@@ -277,12 +280,16 @@ function backup() {
 }
 
 // ------------------------------------------------------------------- start
-addEventListener('beforeunload', (e) => { if (Object.values(S.changes).some((c) => c.b64)) e.preventDefault(); });
+addEventListener('beforeunload', (e) => { if (!leaving && Object.values(S.changes).some((c) => c.b64)) e.preventDefault(); });
 addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); if (Object.keys(S.changes).length) review(); } });
 (async () => {
   try { Object.assign(S.changes, JSON.parse(load('studio-changes') || '{}')); } catch {}
-  const g = load('studio-gh') || load('studio-gh', sessionStorage);
-  if (g) { try { S.gh = JSON.parse(g); await pull(); } catch (e) { S.gh = null; toast(e.message, true); } }
+  store('studio-gh', null); store('studio-gh', null, sessionStorage); // tokens saved by the older version
+  try {
+    const r = await fetch('/auth/me', { headers: { 'X-Studio': '1' }, cache: 'no-store' });
+    if (r.status === 401) { leaving = true; return location.replace('/auth/login'); }
+    if (r.ok && /json/.test(r.headers.get('content-type'))) { S.gh = await r.json(); await pull(); } else S.local = r.status === 404;
+  } catch (e) { S.gh = null; toast(e.message, true); }
   for (const [p, c] of Object.entries(S.changes)) if (c.text != null && c.text === S.text[p]) delete S.changes[p];
   go('overview');
 })();
