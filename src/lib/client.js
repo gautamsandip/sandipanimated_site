@@ -7,12 +7,12 @@ const save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 let engine = null;
 
 function theme() {
+  $('[data-night-toggle]')?.setAttribute('aria-pressed', root.hasAttribute('data-night'));
+  $('[data-calm-toggle]')?.setAttribute('aria-pressed', root.hasAttribute('data-calm'));
   if (!engine) return;
   const c = getComputedStyle(root), v = (n) => c.getPropertyValue(n).trim();
   engine.colors({ cSurf: v('--surf'), cDeep: v('--surf'), cInk: v('--ink'), cBody: v('--object'), cHot: v('--object-hot'), cPale: v('--object-pale') });
   engine.calm = root.hasAttribute('data-calm');
-  $('[data-night-toggle]')?.setAttribute('aria-pressed', root.hasAttribute('data-night'));
-  $('[data-calm-toggle]')?.setAttribute('aria-pressed', engine.calm);
 }
 function boot() {
   const canvas = $('#tank'); if (engine || !canvas) return;
@@ -22,6 +22,39 @@ function boot() {
     canvas.addEventListener('webglcontextlost', () => { root.removeAttribute('data-gl'); window.__gl = null; engine.stopLoop(); });
     engine.start();
   } catch (e) { console.warn('3D is unavailable here, showing the plain version.', e); canvas.hidden = true; }
+}
+
+// -------------------------------------------------------------- Panels
+// The home page has several places for 3D but only ever one canvas. It moves to
+// the panel on screen, and every other panel shows its still image.
+let stages = [], stage = null, opened = null;
+const tuned = { depth: 0.85, strength: 1 }; // what the research sliders say
+function enter(next) {
+  if (next === stage) return;
+  if (stage) { stage.removeAttribute('data-live'); const g = $('[data-grab]', stage); if (g) { g.hidden = true; g.removeAttribute('tabindex'); } }
+  stage = next; engine.paused = !next; if (!next) return;
+  next.prepend($('#tank'));
+  engine.setStage({ view: next.dataset.view || 'object', shape: next.dataset.shape, side: 0, zoom: +(next.dataset.zoom || 1), lift: +(next.dataset.lift || 0), ...(next.dataset.view === 'tank' ? tuned : {}) });
+  next.setAttribute('data-live', ''); const g = $('[data-grab]', next); if (g) { g.hidden = false; g.tabIndex = 0; }
+}
+function open(next) {
+  opened = next;
+  $$('[data-explore]').forEach((b) => {
+    const on = next?.id === b.dataset.explore, cap = b.closest('.card').querySelector('figcaption');
+    b.setAttribute('aria-pressed', on); b.textContent = on ? 'Show image' : 'Explore 3D model';
+    b.setAttribute('aria-label', b.textContent + ': ' + b.closest('.card').querySelector('h3').textContent);
+    cap.textContent = on ? 'Simplified 3D model. Drag to turn it.' : cap.dataset.still;
+  });
+  pick();
+}
+function pick() {
+  if (!engine || !stages.length) return;
+  const seen = (el) => { const r = el.getBoundingClientRect(); return Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)); };
+  if (opened && !seen(opened)) return open(null);
+  if (opened) return enter(opened);
+  let best = null, most = 0;
+  for (const el of stages) if ('auto' in el.dataset) { const n = seen(el); if (n > most) { most = n; best = el; } }
+  enter(best);
 }
 
 // ------------------------------------------------------------- the pointer
@@ -48,8 +81,8 @@ document.addEventListener('click', (e) => {
   if (t.closest('.top nav a, .top .home')) { $('.top').removeAttribute('data-open'); $('[data-menu]').setAttribute('aria-expanded', 'false'); }
   if (t.matches('[data-search]')) openSearch();
   if (t.matches('.prose img')) { const d = $('#light'), im = $('img', d); im.src = t.currentSrc || t.src; im.alt = t.alt; $('figcaption', d).textContent = t.closest('figure')?.querySelector('figcaption')?.textContent.trim() || t.alt; d.showModal(); }
+  if (t.matches('[data-explore]')) { const s = document.getElementById(t.dataset.explore); open(opened === s ? null : s); }
   if (t.matches('[data-close]')) t.closest('dialog').close();
-  if (t.matches('[data-copy]')) navigator.clipboard?.writeText(t.dataset.copy).then(() => { const s = t.textContent; t.textContent = 'Copied'; setTimeout(() => (t.textContent = s), 1600); }).catch(() => {});
 });
 document.addEventListener('click', (e) => { if (e.target.matches?.('dialog')) e.target.close(); });
 addEventListener('keydown', (e) => {
@@ -72,14 +105,11 @@ document.addEventListener('input', (e) => { if (e.target.id === 'q') hits(e.targ
 document.addEventListener('click', (e) => { if (e.target.closest?.('#hits a')) $('#search').close(); });
 
 // ------------------------------------------------------------- scroll state
-let deeps = [], bar, items = [], lists = [], current;
+let deeps = [], lists = [];
 function scrolled() {
+  pick();
   const top = $('.top'), at = 34;
   top?.toggleAttribute('data-on-deep', deeps.some((d) => { const r = d.getBoundingClientRect(); return r.top <= at && r.bottom > at; }));
-  if (bar) {
-    let k = -1; items.forEach((s, i) => { if (s.getBoundingClientRect().top < innerHeight * 0.55) k = i; });
-    if (k !== current) { current = k; $$('a', bar).forEach((a, i) => { const on = i === k; a.toggleAttribute('data-now', on); if (on) { const l = a.parentElement; l.scrollTo({ left: a.offsetLeft - l.clientWidth / 2 + a.clientWidth / 2, behavior: 'smooth' }); } }); }
-  }
   let active = null;
   for (const L of lists) {
     if (!L.hovering) {
@@ -107,8 +137,9 @@ addEventListener('scroll', scrolled, { passive: true }); addEventListener('resiz
 
 // ---------------------------------------------------------------- each page
 function page() {
-  boot(); theme();
-  deeps = $$('[data-deep]'); bar = $('.index-bar'); items = $$('.station'); current = null;
+  stages = $$('[data-stage]'); stage = opened = null; boot(); theme();
+  if (engine && !stages.length) { engine.setStage(null); engine.paused = false; }
+  deeps = $$('[data-deep]'); 
   lists = $$('[data-rows]').map((el) => ({ el, rows: $$('[data-row]', el), head: el.parentElement.querySelector('header'), hovering: false, now: null }));
   for (const L of lists) {
     for (const r of L.rows) for (const ev of ['pointerenter', 'focusin']) r.addEventListener(ev, (e) => { if (e.pointerType === 'touch') return; L.hovering = true; choose(L, r); });
@@ -120,7 +151,7 @@ function page() {
   // Research: the visitor moves the vortices and watches the surface respond
   for (const [id, key] of [['depth', 'depth'], ['strength', 'strength']]) {
     const el = document.getElementById(id); if (!el) continue;
-    const set = () => { if (engine) engine[key] = +el.value; el.style.setProperty('--f', ((el.value - el.min) / (el.max - el.min)) * 100 + '%'); const h = +$('#depth').value, g = +$('#strength').value, u = g * (1 / h - h / (4 + h * h)), dip = Math.round(((u * u) / 0.993) * 100); $('#dip').textContent = dip < 1 ? 'less than 1%' : dip + '%'; };
+    const set = () => { tuned[key] = +el.value; if (engine && stage?.dataset.view === 'tank') engine[key] = tuned[key]; el.style.setProperty('--f', ((el.value - el.min) / (el.max - el.min)) * 100 + '%'); const h = +$('#depth').value, g = +$('#strength').value, u = g * (1 / h - h / (4 + h * h)), dip = Math.round(((u * u) / 0.993) * 100); $('#dip').textContent = dip < 1 ? 'less than 1%' : dip + '%'; };
     el.addEventListener('input', set); set();
   }
   // Filters on the projects page

@@ -1,0 +1,8 @@
+---
+// A panel for the vortex scene. The stills show until the 3D view is running in
+// this panel, and stay when 3D is unavailable. See "Panels" in src/lib/client.js.
+const { name, view, lift } = Astro.props;
+---
+<div class:list={['stage', `in-${name}`]} data-stage data-auto data-view={view} data-shape="vortex" data-lift={lift}>
+  {['light', 'dark'].map((t) => <img class={t} src={`/images/home/vortex-${name}-${t}.webp`} alt="" loading="lazy" />)}
+</div>

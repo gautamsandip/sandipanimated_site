@@ -1,92 +1,116 @@
 ---
 import { Image } from 'astro:assets';
 import Base from '@/layouts/Base.astro';
-import Facts from '@/components/Facts.astro';
-import Path from '@/components/Path.astro';
+import Stage from '@/components/Stage.astro';
 import site from '@/data/site.json';
 import photo from '@/assets/profile.jpg';
 import { projects } from '@/lib/content';
 
 const all = await projects(), top = all.filter((p) => p.data.featured), S = site.sections, R = site.research;
-const deep = S.research || S.projects || S.skills || S.path;
 ---
-<Base title={`${site.name}, ${site.role}`}>
-  <section class="hero" data-stop data-view="hero" data-shape="vortex" data-side="0">
+<Base title={`${site.name} | ${site.role}`} front>
+  <section class="hero">
     <div class="wrap">
-      <h1>{site.name}</h1>
       <div class="say">
-        <div><p class="role">{site.role}</p><p>{site.intro}</p><p class="seek">{site.seeking}</p></div>
-        <div class="acts"><a class="btn" href={site.resume} target="_blank" rel="noopener">View resume</a><a class="btn alt" href="#contact">Get in touch</a></div>
+        <h1>{site.name}</h1>
+        <p class="role">{site.role} | {site.focus}</p>
+        <p>{site.intro}</p>
+        <div class="acts">
+          <a class="btn" href="#projects">View Projects</a>
+          <a class="btn alt" href={site.resume} target="_blank" rel="noopener">View Resume</a>
+          <a class="more" href="#contact">Get in touch</a>
+        </div>
       </div>
+      <Stage name="hero" view="hero" lift="0.17" />
     </div>
   </section>
 
-  {deep && (
-    <div data-deep>
-      {S.research && (
-        <section class="tank" id="research" data-stop data-view="tank" data-shape="vortex">
-          <div class="wrap"><div class="col">
-            <h2>{R.title}</h2>
-            <p>{R.text}</p>
-            <div class="dial">
+  {S.projects && top.length > 0 && (
+    <section class="part" id="projects">
+      <div class="wrap">
+        <h2>Selected Projects</h2>
+        <ul class="cards">
+          {top.map((p) => {
+            const d = p.data, title = d.homeTitle ?? d.title, fact = d.facts[0];
+            return (
+              <li class="card">
+                <figure>
+                  <div class="stage" data-stage data-shape={d.shape} data-zoom="1.08" id={`model-${p.slug}`}>
+                    <img src={d.homeImage ?? d.coverImage} alt={d.homeAlt ?? d.coverAlt ?? title} width="960" height="640" />
+                    <div class="turn" data-grab role="img" aria-label={`3D model: ${title}. Drag it or use the arrow keys to turn it.`} hidden></div>
+                  </div>
+                  <figcaption data-still={d.homeCaption}>{d.homeCaption}</figcaption>
+                </figure>
+                <h3>{title}</h3>
+                <p>{d.homeText ?? d.lead ?? d.description}</p>
+                {fact && <p class="metric"><strong>{fact.value}</strong> {fact.label}</p>}
+                <div class="links">
+                  <a href={`/projects/${p.slug}/`}>{d.homeLink ?? 'View project'}</a>
+                  <button type="button" data-explore={`model-${p.slug}`} aria-pressed="false" aria-label={`Explore 3D model: ${title}`}>Explore 3D model</button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <p class="after"><a class="btn alt" href="/projects/">View All Projects</a></p>
+      </div>
+    </section>
+  )}
+
+  {S.research && (
+    <section class="part" id="research">
+      <div class="wrap">
+        <h2>{R.title}</h2>
+        <div class="about"><p>{R.text}</p><p><a href={R.link}>Read about my graduate research</a></p></div>
+        <figure class="demo">
+          <div class="box">
+            <Stage name="demo" view="tank" />
+            <div class="controls">
+              <h3>How vortex depth and strength affect the surface</h3>
+              <p>Adjust the sliders to see how the modeled surface changes.</p>
               <label for="depth">Vortex depth <input id="depth" type="range" min="0.6" max="2.2" step="0.01" value="0.85" /></label>
               <label for="strength">Vortex strength <input id="strength" type="range" min="0.25" max="1.35" step="0.01" value="1" /></label>
-              <p>Surface troughs are <output id="dip" for="depth strength">100%</output> of their starting depth. This is a simplified ideal-flow model, not measured data.</p>
+              <p class="readout">Surface trough depth: <output id="dip" for="depth strength">100%</output> of the starting value</p>
             </div>
-            <ul class="methods">{R.methods.map((m) => <li>{m}</li>)}</ul>
-            <div class="acts" style="margin-top:26px"><a class="btn alt" href={R.link}>About this research</a></div>
-          </div></div>
-        </section>
-      )}
+          </div>
+          <figcaption>Interactive ideal-flow model. The visualization uses simulated values.</figcaption>
+        </figure>
+      </div>
+    </section>
+  )}
 
-      {S.projects && top.length > 0 && (
-        <div class="works" id="projects">
-          <h2 class="sr" style="position:absolute;clip-path:inset(50%)">Projects</h2>
-          {top.map((p, i) => (
-            <section class="station" id={p.slug} data-stop data-view="object" data-shape={p.data.shape}>
-              <div class="wrap" style="width:100%"><div class="col">
-                <p class="when">{p.data.period}</p>
-                <h3><a href={`/projects/${p.slug}/`}>{p.data.title}</a></h3>
-                <p class="lead">{p.data.lead ?? p.data.description}</p>
-                <Facts facts={p.data.facts} />
-                <div class="acts"><a class="btn" href={`/projects/${p.slug}/`}>Read the project</a></div>
-              </div></div>
-              <div class="grab" data-grab tabindex="0" role="img" aria-label={`3D model: ${p.data.short ?? p.data.title}. Use the arrow keys to turn it.`}>{i === 0 && <span>Drag to turn it</span>}</div>
-            </section>
-          ))}
-          <nav class="index-bar" aria-label="Projects on this page"><ul>
-            {top.map((p) => <li><a href={`#${p.slug}`}>{p.data.short ?? p.data.title}</a></li>)}
-            <li><a href="/projects/">All {all.length} projects</a></li>
-          </ul></nav>
-        </div>
-      )}
+  {S.skills && (
+    <section class="part" id="skills">
+      <div class="wrap">
+        <h2>Engineering Skills</h2>
+        <ul class="abilities">
+          {site.skills.map((s) => <li><h3>{s.title}</h3><p>{s.text}</p>{all.some((p) => p.slug === s.project) && <a href={`/projects/${s.project}/`}>{s.example}</a>}</li>)}
+        </ul>
+      </div>
+    </section>
+  )}
 
-      {S.skills && (
-        <section class="band steer" id="skills" data-stop data-view="object" data-shape={site.skills[0]?.shape}>
-          <div class="wrap"><div class="col">
-            <header><h2>What I can do on your team</h2></header>
-            <ul class="skills" data-rows>
-              {site.skills.map((s) => {
-                const p = all.find((q) => q.slug === s.project);
-                return <li data-row data-shape={s.shape}><h3>{s.title}</h3><p>{s.items.map((t) => <span>{t}</span>)}</p>{p && <a href={`/projects/${p.slug}/`}>See it used in {p.data.short ?? p.data.title}</a>}</li>;
-              })}
-            </ul>
-          </div></div>
-        </section>
-      )}
-      {S.path && <Path />}
-    </div>
+  {S.path && (
+    <section class="part" id="path">
+      <div class="wrap">
+        <h2>Experience &amp; Education</h2>
+        <ul class="roles">
+          {site.background.map((b) => <li><div><h3>{b.title}</h3><p class="place">{b.place}</p></div><div>{b.text && <p>{b.text}</p>}{b.link && <p><a href={b.link}>{b.linkText}</a></p>}</div></li>)}
+        </ul>
+        <p class="after links"><a href="/experience/">Full experience and education</a><a href="/news/">Talks, conferences and lab visits</a></p>
+      </div>
+    </section>
   )}
 
   {S.contact && (
-    <section class="sheet" id="contact">
-      <div class="wrap meet">
+    <section class="part" id="contact">
+      <div class="wrap reach">
+        <Image src={photo} alt={`Portrait of ${site.name}`} width={440} height={440} />
         <div>
-          <h2 class="t" style="margin-bottom:34px">Let’s talk</h2>
-          <Image src={photo} alt={`Portrait of ${site.name}`} width={560} height={560} />
-          <p>{site.seeking}</p>
-          <p>{site.credential.label}. <a href={site.credential.url} target="_blank" rel="noopener">See the NCEES record</a></p>
-          <div class="acts"><a class="btn alt" href={`mailto:${site.email}`}>Email me</a><button class="btn alt" type="button" data-copy={site.email}>Copy my email address</button></div>
+          <h2>Get in touch</h2>
+          <p>{site.contact}</p>
+          <p><a href={site.credential.url} target="_blank" rel="noopener">{site.credential.label}</a></p>
+          <div class="acts"><a class="btn" href={`mailto:${site.email}`}>Email me</a><a class="btn alt" href={site.resume} target="_blank" rel="noopener">View Resume</a><a class="btn alt" href={site.linkedin} target="_blank" rel="me noopener">LinkedIn</a></div>
         </div>
         <form name="contact" method="POST" data-netlify="true" netlify-honeypot="website" data-contact={site.email}>
           <input type="hidden" name="form-name" value="contact" />

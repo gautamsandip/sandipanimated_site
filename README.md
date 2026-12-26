@@ -31,8 +31,14 @@ Anyone can open `/admin/`, but nobody can change the site without a token.
 | Projects, experience, education, news, blog | `src/content/` |
 | 3D scenes, camera and water | `src/engine/index.js` |
 | 3D objects | `src/engine/shapes.js` |
+| Home page | `src/pages/index.astro` |
+| Still images for the home page | `public/images/home/` |
 | Styles | `src/styles/site.css` |
 | Studio | `src/lib/admin.js` |
+
+The home page shows projects marked `featured`. Their `home…` fields set the title, text and
+image used there. Only one 3D canvas ever runs: `src/lib/client.js` moves it to the panel on
+screen and the others show a still image.
 
 Each project picks its 3D object with `shape:`. To add an object, write a builder in
 `shapes.js` and add it to `SHAPES`. It then appears in the studio too.

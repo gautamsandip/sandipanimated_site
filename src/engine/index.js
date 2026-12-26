@@ -50,8 +50,8 @@ in vec3 position; in float aSeed;
 #ifdef FIELD
 in vec2 aAt;
 #else
-in vec4 aP0,aD0,aU0,aM0,aP1,aD1,aU1,aM1;
-uniform mat4 uM0,uM1; uniform vec3 uAx0,uAx1; uniform int uMode0,uMode1; uniform float uMix,uCalm;
+in vec4 aP,aD,aU,aM;
+uniform mat4 uM; uniform vec3 uAx; uniform int uMode;
 #endif
 uniform mat4 uView,uProj; uniform float uAlpha,uW,uGrow; uniform vec4 uPtr;
 out float vTone,vA,vX;
@@ -83,15 +83,8 @@ void main(){
   w=.34+.62*smoothstep(.1,1.1,abs(u)); tone=u<-.32?smoothstep(.32,.75,-u):0.; tone=u>.32?-smoothstep(.32,.75,u):tone; if(abs(u)>.62) tone=3.;
   fade=smoothstep(uPlane.y,uPlane.y+6.,at.y)*smoothstep(0.,1.5,uPlane.x+uPlane.z-abs(at.x)-uPlane.x*0.-0.)*(1.-smoothstep(3.4,4.8,at.y));
 #else
-  vec3 p0,d0,n0,p1,d1,n1;
-  place(aP0,aD0,aU0,aM0,uM0,uAx0,uMode0,p0,d0,n0); place(aP1,aD1,aU1,aM1,uM1,uAx1,uMode1,p1,d1,n1);
-  float t=clamp((uMix*1.55-aSeed*.55),0.,1.); t=t*t*t*(t*(t*6.-15.)+10.);
-  float arc=sin(3.14159*t)*(1.-uCalm);
-  p=mix(p0,p1,t); p+=arc*vec3(sin(aSeed*40.+p.y*2.),cos(aSeed*61.+p.x*1.5),sin(aSeed*23.+p.x*2.))*.55;
-  float aa=arc*1.1*(aSeed>.5?1.:-1.); p=spin(p,vec3(0,1,0),aa*.5);
-  d=mix(d0,d1*(dot(d0,d1)<0.?-1.:1.),t)+arc*.6*normalize(p1-p0+.001); d/=max(length(d),.001); n=mix(n0,n1,t);
-  len=mix(aD0.w,aD1.w,t)*(1.+arc*1.4); w=mix(aU0.w,aU1.w,t); tone=mix(aP0.w,aP1.w,t);
-  if(uMode1==3&&t>.5||uMode0==3&&t<=.5) fade=smoothstep(-8.5,-3.,p.z)*(1.-smoothstep(3.2,4.4,p.z));
+  place(aP,aD,aU,aM,uM,uAx,uMode,p,d,n); len=aD.w; w=aU.w; tone=aP.w;
+  if(uMode==3) fade=smoothstep(-8.5,-3.,p.z)*(1.-smoothstep(3.2,4.4,p.z));
 #endif
   float lit=length(n)>.1?clamp(dot(normalize(n),normalize(vec3(-.45,.8,.55))),-1.,1.):.4;
   w*=.62+.6*max(lit,0.);
@@ -131,7 +124,7 @@ export class Engine {
     this.depth = 0.85; this.strength = 1; this.H = 0.85; this.S = 1;
     this.rot = { yaw: 0, pitch: 0, vy: 0, vx: 0 }; this.focusRot = null;
     this.ptr = { x: 0, y: 0, z: 0, px: 0, py: 0 };
-    this.cache = {}; this.mix = 1; this.solid = 0; this.solids = {};
+    this.cache = {}; this.fade = 1; this.stage = null; this.paused = false;
     const plane = [-7.5, -13, 15, 18];
     const c = (h) => new THREE.Vector3(...[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255));
     this.hex = c; this.hues = o.hues || {}; this.baseBody = c('#1a27c9');
@@ -173,12 +166,11 @@ export class Engine {
     this.field = add(new THREE.Mesh(fg, mat('#define FIELD\n' + STROKE_V, STROKE_F, { uAlpha: this.uSurf })), 4);
 
     this.geo = inst(this.N);
-    this.b = { uM0: { value: new THREE.Matrix4() }, uM1: { value: new THREE.Matrix4() }, uAx0: { value: new THREE.Vector3(1, 0, 0) }, uAx1: { value: new THREE.Vector3(1, 0, 0) }, uMode0: { value: 0 }, uMode1: { value: 0 }, uMix: { value: 1 }, uCalm: { value: 0 }, uAlpha: { value: 0.95 } };
-    this.key = o.shape || 'vortex'; this.prev = this.key;
-    this.attach(this.key, 0); this.attach(this.key, 1);
+    this.b = { uM: { value: new THREE.Matrix4() }, uAx: { value: new THREE.Vector3(1, 0, 0) }, uMode: { value: 0 }, uAlpha: { value: 0.95 } };
+    this.attach(o.shape || 'vortex');
     this.strokes = add(new THREE.Mesh(this.geo, mat(STROKE_V, STROKE_F, this.b)), 2);
     this.holder = new THREE.Group(); this.scene.add(this.holder);
-    if (o.fixed) { this.stop = { view: 'object', shape: this.key, side: 0 }; Object.assign(this.view, { cam: [...VIEWS.object.cam], look: [0, 0, 0] }); this.u.uBand.value[0].set(-1e4, 1e4); this.solid = 1; }
+    if (o.fixed) { this.stop = { view: 'object', shape: this.key, side: 0 }; Object.assign(this.view, { cam: [...VIEWS.object.cam], look: [0, 0, 0] }); this.u.uBand.value[0].set(-1e4, 1e4); }
     this.resize();
     this.loop = this.loop.bind(this);
     this.onVis = () => { if (!document.hidden && this.running) this.last = 0; };
@@ -216,15 +208,22 @@ export class Engine {
     c.spins = []; s.group.traverse((q) => q.userData.spin && c.spins.push(q));
     return (this.cache[key] = c);
   }
-  attach(key, slot) {
-    const c = this.data(key); for (const [n, k] of [['aP', 'P'], ['aD', 'D'], ['aU', 'U'], ['aM', 'M']]) this.geo.setAttribute(n + slot, c[k]);
-    this.b['uMode' + slot].value = c.s.mode || 0; this.b['uAx' + slot].value.set(...(c.s.axis || [1, 0, 0]));
+  attach(key) {
+    const c = this.data(key); this.key = this.want = c.key;
+    for (const [n, k] of [['aP', 'P'], ['aD', 'D'], ['aU', 'U'], ['aM', 'M']]) this.geo.setAttribute(n, c[k]);
+    this.b.uMode.value = c.s.mode || 0; this.b.uAx.value.set(...(c.s.axis || [1, 0, 0])); this.rot.yaw *= 0.2; this.rot.pitch *= 0.2;
   }
-  show(key) {
-    if (!SHAPES[key]) key = 'vortex';
-    if (key === this.key) return (this.next = null);
-    if (this.mix < 1) return (this.next = key);
-    this.prev = this.key; this.key = key; this.next = null; this.attach(this.prev, 0); this.attach(key, 1); this.mix = 0; this.rot.yaw *= 0.2; this.rot.pitch *= 0.2;
+  show(key) { this.want = SHAPES[key] ? key : 'vortex'; }
+  // Draw inside one panel of the page instead of behind all of it. The view jumps
+  // there at once and the first frame is ready before the panel is revealed.
+  setStage(stage) {
+    this.stage = stage; this.override = null; this.snap = true;
+    this.geo.instanceCount = stage?.view === 'object' ? Math.round(this.N * 0.3) : this.N; // small panels need fewer strokes
+    if (!stage) return;
+    this.depth = stage.depth ?? 0.85; this.strength = stage.strength ?? 1; this.rot = { yaw: 0, pitch: 0, vy: 0, vx: 0 };
+    for (const b of this.u.uBand.value) b.set(-1e5, -1e5);
+    this.attach(SHAPES[stage.shape] ? stage.shape : 'vortex'); this.fade = 1; this.u.cBody.value.copy(this.bodyFor(this.key));
+    this.step(0.016); this.draw();
   }
   // Turn the globe to a place
   focus(lat, lon) { if (this.at === lat + ',' + lon) return; this.at = lat + ',' + lon; this.focusRot = { yaw: (-lon * Math.PI) / 180, pitch: (lat * Math.PI) / 180 * 0.8 }; this.rot.yaw = this.rot.pitch = 0; }
@@ -250,6 +249,7 @@ export class Engine {
   }
   pointer(cx, cy, down) {
     const r = this.canvas.getBoundingClientRect(), x = ((cx - r.left) / r.width) * 2 - 1, y = 1 - ((cy - r.top) / r.height) * 2, p = this.ptr;
+    if (this.stage && Math.max(Math.abs(x), Math.abs(y)) > 1) return; // outside the panel
     const v = Math.hypot(x - p.x, y - p.y); p.x = x; p.y = y; if (!this.calm) p.z = clamp(p.z + v * 1.4, 0, 1);
     if (this.view.surf > 0.4 && !this.calm) {
       const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(x, y), this.cam); const d = ray.ray.direction, o = ray.ray.origin;
@@ -277,39 +277,39 @@ export class Engine {
   }
   step(dt) {
     if (this.canvas.clientWidth !== this.w || Math.abs(this.canvas.clientHeight - this.h) > 1) this.resize();
-    if (!this.o.fixed) this.read();
-    const s = this.stop || { view: 'hero', side: 0 }, V = VIEWS[s.view] || VIEWS.object, v = this.view, wide = this.w / this.h > 1.05, k = this.calm ? 9 : 2.6;
+    if (this.stage) this.stop = this.stage; else if (!this.o.fixed) this.read();
+    const s = this.stop || { view: 'hero', side: 0 }, V = VIEWS[s.view] || VIEWS.object, v = this.view, wide = this.w / this.h > 1.05, k = this.snap ? 1e4 : this.calm ? 9 : 2.6;
     this.time += dt * this.speed * (this.calm ? 0.12 : 1);
     this.show(this.override || s.shape); this.tint(dt);
     for (let i = 0; i < 3; i++) { v.cam[i] = damp(v.cam[i], V.cam[i], k, dt); v.look[i] = damp(v.look[i], V.look[i], k, dt); }
-    v.surf = damp(v.surf, this.o.fixed ? 0 : V.surf, 4, dt);
-    v.sx = damp(v.sx, V.shift && wide ? s.side * (s.view === 'tank' ? 0.3 : 0.235) : 0, k, dt); v.sy = damp(v.sy, !wide && s.view !== 'hero' && s.view !== 'calm' && !this.o.fixed ? 0.23 : s.view === 'hero' ? -clamp((this.clear || this.h * 0.5) / this.h - 0.275, 0.1, 0.55) : s.view === 'calm' && !wide ? -0.2 : 0, k, dt);
+    v.surf = damp(v.surf, this.o.fixed ? 0 : V.surf, this.snap ? 1e4 : 4, dt);
+    v.sx = damp(v.sx, V.shift && wide ? s.side * (s.view === 'tank' ? 0.3 : 0.235) : 0, k, dt); v.sy = damp(v.sy, this.stage ? s.lift || 0 : !wide && s.view !== 'hero' && s.view !== 'calm' && !this.o.fixed ? 0.23 : s.view === 'hero' ? -clamp((this.clear || this.h * 0.5) / this.h - 0.275, 0.1, 0.55) : s.view === 'calm' && !wide ? -0.2 : 0, k, dt);
     // Keep objects inside narrow screens
     const fit = s.view === 'object' ? (wide ? Math.max(1, 1.42 / (this.w / this.h)) : Math.max(1, 0.86 / (this.w / this.h))) : s.view === 'tank' && !wide ? 1.35 : 1;
     v.zoom = damp(v.zoom, fit / (s.zoom || 1), k, dt);
-    this.H = damp(this.H, this.depth, 5, dt); this.S = damp(this.S, this.strength, 5, dt); this.u.uH.value = this.H; this.u.uStr.value = this.S;
-    if (this.mix < 1) this.mix = Math.min(1, this.mix + dt / (this.calm ? 0.35 : this.next ? 0.75 : 1.5));
-    else if (this.next) this.show(this.next);
+    const q = this.snap ? 1e4 : 5; this.snap = false;
+    this.H = damp(this.H, this.depth, q, dt); this.S = damp(this.S, this.strength, q, dt); this.u.uH.value = this.H; this.u.uStr.value = this.S;
+    // Change objects with a short fade
+    if (this.want !== this.key) { this.fade = Math.max(0, this.fade - dt / 0.14); if (!this.fade) this.attach(this.want); }
+    else this.fade = Math.min(1, this.fade + dt / 0.2);
     const R = this.rot; if (!this.dragging) { R.yaw += R.vy; R.pitch += R.vx; R.vy *= 0.94; R.vx *= 0.9; R.pitch *= 0.995; }
     const F = this.focusRot || { yaw: this.focusS?.yaw ?? 1.24, pitch: 0.5 }; this.focusS ??= { ...F };
     let dy = F.yaw - this.focusS.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); this.focusS.yaw += dy * (1 - Math.exp(-3 * dt)); this.focusS.pitch = damp(this.focusS.pitch, F.pitch, 3, dt);
-    this.solid = this.mix > 0.72 ? damp(this.solid, 1.01, 5, dt) : damp(this.solid, 0, 14, dt);
     this.ptr.z *= Math.exp(-2.2 * dt); this.ripT = (this.ripT || 0) + dt; for (let n = 0; this.ripT > 1 / 60 && n < 3; n++) { this.ripT -= 1 / 60; this.ripple(); } if (this.ripT > 0.1) this.ripT = 0;
   }
   draw() {
     const v = this.view, c = this.cam, u = this.u;
     c.position.set(v.cam[0] * v.zoom, v.cam[1] * v.zoom, v.cam[2] * v.zoom); c.lookAt(...v.look); c.setViewOffset(this.w, this.h, -v.sx * this.w, v.sy * this.h, this.w, this.h); c.updateMatrixWorld();
-    u.uView.value.copy(c.matrixWorldInverse); u.uProj.value.copy(c.projectionMatrix); u.uTime.value = this.time; u.uPtr.value.set(this.ptr.x, this.ptr.y, this.ptr.z, 0.55); u.uSolid.value = clamp(this.solid, 0, 1);
-    this.matrix(this.prev, this.b.uM0.value); this.matrix(this.key, this.b.uM1.value); this.b.uMix.value = this.mix; this.b.uCalm.value = this.calm ? 1 : 0;
+    u.uView.value.copy(c.matrixWorldInverse); u.uProj.value.copy(c.projectionMatrix); u.uTime.value = this.time; u.uPtr.value.set(this.ptr.x, this.ptr.y, this.ptr.z, 0.55); u.uSolid.value = this.fade; this.b.uAlpha.value = 0.95 * this.fade;
+    this.matrix(this.key, this.b.uM.value);
     this.uSurf.value = v.surf; this.water.visible = this.field.visible = v.surf > 0.01;
-    // Solid bodies appear once the tracers have settled
-    const show = this.solid > 0.01 ? (this.mix > 0.72 ? this.key : this.prev) : null;
+    const show = this.fade > 0.01 ? this.key : null;
     if (this.shown !== show) { this.holder.clear(); if (show) this.holder.add(this.data(show).wrap); this.shown = show; }
     if (show) { const d = this.data(show), ax = d.s.axis || [1, 0, 0]; this.matrix(show, d.wrap.matrix); d.wrap.matrixWorldNeedsUpdate = true; for (const q of d.spins) q.quaternion.setFromAxisAngle(new THREE.Vector3(...ax), this.time * q.userData.spin); }
     this.renderer.clear(); this.renderer.render(this.scene, c);
   }
   loop(now) {
-    if (!this.running) return; requestAnimationFrame(this.loop); if (document.hidden) return;
+    if (!this.running) return; requestAnimationFrame(this.loop); if (document.hidden || this.paused) return (this.last = 0);
     const raw = this.last ? now - this.last : 16; this.last = now; this.step(Math.min(0.05, raw / 1000)); this.draw();
     // If a device struggles, lower the resolution first, then the stroke count
     if (raw < 250) { this.slow = (this.slow || 0) * 0.96 + raw * 0.04; this.n = (this.n || 0) + 1; if (this.n > 90 && this.slow > 27) { this.n = 0; if (this.dpr > 1) { this.dpr = Math.max(1, this.dpr - 0.35); this.resize(); } else { this.geo.instanceCount = Math.max(3500, this.geo.instanceCount * 0.75) | 0; this.field.geometry.instanceCount = Math.max(2500, this.field.geometry.instanceCount * 0.75) | 0; } } }

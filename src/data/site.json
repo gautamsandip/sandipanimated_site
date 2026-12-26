@@ -1,28 +1,35 @@
 {
   "url": "https://example.com",
   "name": "Sandip Gautam",
-  "role": "Mechanical Engineering M.S. student",
-  "intro": "I work across computational and experimental methods to develop, analyze and validate engineering solutions in mechanical design, structures and thermal-fluid systems.",
-  "seeking": "Seeking early-career roles in product design, HVAC systems and thermal-fluid engineering.",
+  "role": "Mechanical Engineer",
+  "focus": "Thermal-Fluids & Experimental Testing",
+  "description": "Mechanical engineering portfolio of Sandip Gautam, featuring experimental fluid mechanics, test-rig design, CAD, CFD, and research at the University of New Hampshire.",
+  "intro": "I perform fluid flow studies, heat transfer analysis and evaluate thermal-fluids aspects of engineering designs both experimentally and computationally. I earned my M.S. in Mechanical Engineering at the University of New Hampshire, where I studied how underwater vortices deform the water surface using an experimental approach.",
+  "seeking": "Seeking early-career roles in mechanical design, HVAC, and thermal-fluid engineering.",
   "email": "sandipgautam787@gmail.com",
   "location": "Durham, NH",
   "linkedin": "https://www.linkedin.com/in/sg177/",
   "github": "https://github.com/Sandip345",
   "resume": "/cv/Resume.pdf",
   "analytics": "G-G6W0KH2LEG",
-  "credential": { "label": "FE Mechanical, passed", "url": "https://account.ncees.org/rn/2630573-1967129-c20adcd" },
+  "credential": { "label": "FE Mechanical exam passed", "url": "https://account.ncees.org/rn/2630573-1967129-c20adcd" },
   "research": {
     "title": "What the surface gives away",
-    "text": "My research looks at a pair of vortices spinning in opposite directions under water. They leave a signature on the surface. I measure that signature and relate it to the flow below, on an AFOSR-funded project with applications in submarine stealth.",
-    "methods": ["Free-surface synthetic schlieren", "Particle image velocimetry", "Flow visualization", "MATLAB analysis"],
-    "link": "/experience/research-assistant"
+    "text": "Two vortices spinning in opposite directions beneath the water can leave measurable patterns at the surface. In my master’s research at UNH’s Ocean Hydrodynamics Laboratory, I used free-surface synthetic schlieren to measure those patterns and particle image velocimetry to study the flow beneath them. I examined how vortex depth affects the strength and downstream development of the surface signatures.",
+    "link": "/experience/research-assistant/"
   },
+  "background": [
+    { "title": "Graduate Research Assistant", "place": "University of New Hampshire · Ocean Hydrodynamics Laboratory", "text": "Designed and ran recirculating-flume experiments for an Air Force Office of Scientific Research–funded study of submerged vortices and free-surface deformation. Processed surface imaging and PIV measurements in MATLAB.", "link": "/experience/research-assistant/", "linkText": "View research experience" },
+    { "title": "M.S. in Mechanical Engineering", "place": "University of New Hampshire · December 2026", "text": "Thesis: Surface Signatures of Vortex Structures in Shallow-Water Environments" },
+    { "title": "B.E. in Aerospace Engineering", "place": "Tribhuvan University, Pulchowk Campus · April 2023", "text": "" }
+  ],
+  "contact": "I’m interested in early-career roles in mechanical design, HVAC, and thermal-fluid engineering. If your team is working on a design, simulation, or testing problem, I’d like to hear from you.",
   "sections": { "research": true, "projects": true, "skills": true, "path": true, "contact": true },
   "skills": [
-    { "title": "Mechanical product design", "items": ["SolidWorks and CATIA V5", "GD&T", "Design for manufacturing", "BOM and procurement", "Test fixtures and rig design", "Prototype and validation"], "shape": "trolley", "project": "aircraft-exhaust-stack-trolley" },
-    { "title": "Structural analysis", "items": ["ANSYS Mechanical", "Static and dynamic analysis", "Stress and failure assessment"], "shape": "chamber", "project": "thermal-vacuum-chamber-design" },
-    { "title": "Thermal and fluid analysis", "items": ["ANSYS Fluent", "Internal and external flows", "Heat transfer modeling", "Turbulence modeling", "Experimental design and analysis"], "shape": "compressor", "project": "axial-flow-compressor-design" },
-    { "title": "Prototyping, test and data", "items": ["Experimental setup and instrumentation", "Sensor calibration and uncertainty", "MATLAB and Python", "LabVIEW data acquisition", "Hardware troubleshooting"], "shape": "airfoil", "project": "lift-drag-data-acquisition" }
+    {"title":"Mechanical Design","text":"I use SolidWorks and CATIA V5 to design parts, assemblies, and test fixtures, with attention to fabrication and assembly.","items":["SolidWorks and CATIA V5","GD&T","Design for manufacturing","BOM and procurement","Test fixtures and rig design","Prototype and validation"],"project":"aircraft-exhaust-stack-trolley","example":"Aircraft exhaust stack trolley"},
+    {"title":"Thermal-Fluids & CFD","text":"I use ANSYS Fluent and CFX to analyze internal and external flows, and I use experimental measurements to evaluate flow behavior.","items":["ANSYS Fluent and CFX","Internal and external flows","Heat transfer modeling","Turbulence modeling","Experimental design and analysis"],"project":"axial-flow-compressor-design","example":"Axial flow compressor design"},
+    {"title":"Structural Analysis","text":"I use finite element analysis to evaluate stresses and support design decisions for mechanical components and structures.","items":["ANSYS Mechanical","Static and dynamic analysis","Stress and failure assessment"],"project":"thermal-vacuum-chamber-design","example":"Thermal vacuum chamber design"},
+    {"title":"Experimental Testing & Data Analysis","text":"I build and calibrate experimental setups and use MATLAB, Python, and LabVIEW for data acquisition and analysis.","items":["Experimental setup and instrumentation","Sensor calibration and uncertainty","MATLAB and Python","LabVIEW data acquisition","Hardware troubleshooting"],"project":"lift-drag-data-acquisition","example":"Lift and drag data acquisition"}
   ],
   "theme": {
     "surface": "#f2f3f5", "deep": "#6a3be0", "ink": "#16181c", "accent": "#ff4260", "glow": "#ffc94d",

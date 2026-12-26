@@ -16,7 +16,13 @@ export const collections = {
       description2: z.array(z.string()).default([]), // key outcomes
       facts: z.array(z.object({ value: z.string(), label: z.string() })).default([]),
       shape: z.string().default('vortex'), // 3D object, see src/engine/shapes.js
-      featured: z.boolean().default(false),
+      featured: z.boolean().default(false), // shown on the home page, with the texts below
+      homeTitle: z.string().optional(),
+      homeText: z.string().optional(),
+      homeLink: z.string().optional(),
+      homeImage: z.string().optional(),
+      homeAlt: z.string().optional(),
+      homeCaption: z.string().optional(),
       order: z.number().default(99)
     }).passthrough()
   }),

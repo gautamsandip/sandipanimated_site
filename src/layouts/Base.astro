@@ -5,8 +5,8 @@ import { ClientRouter } from 'astro:transitions';
 import site from '@/data/site.json';
 import { places, posts } from '@/lib/content';
 
-interface Props { title: string; description?: string; image?: string; plain?: boolean }
-const { title, description = `${site.role}. ${site.intro}`, image = '/og.jpg', plain = false } = Astro.props;
+interface Props { title: string; description?: string; image?: string; plain?: boolean; front?: boolean }
+const { title, description = site.description, image = '/og.jpg', plain = false, front = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const path = Astro.url.pathname;
 const nav = [
@@ -62,7 +62,7 @@ const config = { places: await places(), ...site.motion, hues: T.hues };
     )}
     <ClientRouter />
   </head>
-  <body class:list={{ plain }}>
+  <body class:list={{ plain, front }}>
     <a class="skip" href="#main">Skip to content</a>
     <canvas id="tank" aria-hidden="true" transition:persist data-config={JSON.stringify(config)}></canvas>
 
@@ -74,8 +74,8 @@ const config = { places: await places(), ...site.motion, hues: T.hues };
       </nav>
       <div class="tools">
         <button type="button" data-search aria-label="Search the site" title="Search (Ctrl K)"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 5 5" /></svg></button>
-        <button type="button" data-night-toggle aria-pressed="false" aria-label="Night colors" title="Night colors"><svg viewBox="0 0 20 20"><path d="M16 12.5A7 7 0 0 1 7.5 4 7 7 0 1 0 16 12.5Z" /></svg></button>
-        <button type="button" data-calm-toggle aria-pressed="false" aria-label="Calm motion" title="Calm motion"><svg viewBox="0 0 20 20"><path class="wavy" d="M1.5 7c3-4 5.5 4 8.5 0s5.5 4 8.5 0M1.5 13c3-4 5.5 4 8.5 0s5.5 4 8.5 0" /><path class="flat" d="M1.5 7h17M1.5 13h17" /></svg></button>
+        <button type="button" data-night-toggle aria-pressed="false" aria-label="Dark theme" title="Dark theme"><svg viewBox="0 0 20 20"><path d="M16 12.5A7 7 0 0 1 7.5 4 7 7 0 1 0 16 12.5Z" /></svg></button>
+        <button type="button" data-calm-toggle aria-pressed="false" aria-label="Reduce motion" title="Reduce motion"><svg viewBox="0 0 20 20"><path class="wavy" d="M1.5 7c3-4 5.5 4 8.5 0s5.5 4 8.5 0M1.5 13c3-4 5.5 4 8.5 0s5.5 4 8.5 0" /><path class="flat" d="M1.5 7h17M1.5 13h17" /></svg></button>
         <button type="button" class="menu" data-menu aria-expanded="false" aria-controls="nav">Menu</button>
       </div>
     </header>

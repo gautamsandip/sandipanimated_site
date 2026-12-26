@@ -3,7 +3,7 @@ school: University of New Hampshire
 location: Durham, NH, USA
 degree: Master of Science in Mechanical Engineering
 start: Aug 2024
-end: Present
+end: Dec 2026
 courses:
   - Analytical Fluid Mechanics
   - Ocean Waves & Tides
